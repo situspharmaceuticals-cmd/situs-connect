@@ -88,6 +88,7 @@ function buildInitialState() {
     activeSubScreen: null,
     configOverrides: {},
     adminPriceMode: 'ptr', // 'ptr' | 'ptr_scheme' | 'net_rate'
+    unseenOrderCount: 0,
     products: deepClone(DEFAULT_PRODUCTS).map(normalizeProductPricing),
     customers: deepClone(DEFAULT_CUSTOMERS),
     doctors: deepClone(DEFAULT_DOCTORS),
@@ -230,7 +231,11 @@ class AppStore {
   }
 
   navigate(tab, subScreen = null) {
-    this.setState({ activeTab: tab, activeSubScreen: subScreen });
+    const patch = { activeTab: tab, activeSubScreen: subScreen };
+    if (tab === 'orders' && this.state.userRole === 'admin' && this.state.unseenOrderCount > 0) {
+      patch.unseenOrderCount = 0;
+    }
+    this.setState(patch);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 

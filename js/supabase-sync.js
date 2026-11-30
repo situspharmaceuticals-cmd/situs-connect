@@ -210,15 +210,9 @@ export async function syncFromCloud(store, { onNewOrders, onStatusChange } = {})
 
       const newlyArrived = remoteOrders.filter((o) => !prevIds.has(o.id));
       if (newlyArrived.length > 0 && state.userRole === 'admin') {
-        const newNotifs = newlyArrived.map((o) => ({
-          id: `notif-cloud-${o.id}`,
-          title: `New Order ${o.id}`,
-          body: `${o.firmName || o.customerName || 'Customer'} placed an order (${o.items?.length || 0} SKU).`,
-          time: 'Just now',
-          unread: true,
-          target: 'orders'
-        }));
-        patch.notifications = [...newNotifs, ...(state.notifications || [])];
+        if (state.activeTab !== 'orders') {
+          patch.unseenOrderCount = (state.unseenOrderCount || 0) + newlyArrived.length;
+        }
         if (typeof onNewOrders === 'function') {
           onNewOrders(newlyArrived);
         }

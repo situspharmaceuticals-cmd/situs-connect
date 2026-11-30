@@ -130,9 +130,13 @@ export function renderHeaderAndNav() {
   navEl.innerHTML = navTabs
     .map((tab) => {
       const active = !tab.isCart && state.activeTab === tab.id ? 'active' : '';
+      const orderBadge = tab.id === 'orders' && state.userRole === 'admin' ? (state.unseenOrderCount || 0) : 0;
       return `
         <button type="button" class="bottom-nav-btn ${active}" data-tab="${escapeHtml(tab.id)}" aria-current="${active ? 'page' : 'false'}">
-          <span class="nav-icon-pill">${icon(tab.icon, 20)}</span>
+          <span class="nav-icon-pill" style="position:relative;">
+            ${icon(tab.icon, 20)}
+            ${orderBadge > 0 ? `<span style="position:absolute;top:-3px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--red-badge,#E53935);color:#FFF;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1;">${orderBadge}</span>` : ''}
+          </span>
           <span class="bottom-nav-label">${escapeHtml(tab.label)}</span>
         </button>
       `;

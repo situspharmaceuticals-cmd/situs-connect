@@ -58,12 +58,20 @@ export function renderProductsScreen(container) {
       </div>
 
       <div style="display:flex;align-items:center;gap:8px;">
-        <select id="prod-sort-select" class="form-control" style="padding:7px 10px;font-size:12.5px;width:auto;">
-          <option value="featured" ${filters.sortBy === 'featured' ? 'selected' : ''}>Sort: Featured</option>
-          <option value="name-asc" ${filters.sortBy === 'name-asc' ? 'selected' : ''}>Name A–Z</option>
-          <option value="price-asc" ${filters.sortBy === 'price-asc' ? 'selected' : ''}>MRP Low–High</option>
-          <option value="price-desc" ${filters.sortBy === 'price-desc' ? 'selected' : ''}>MRP High–Low</option>
-        </select>
+        ${!isCustomer ? `
+          <select id="prod-rate-select" class="form-control" style="padding:7px 10px;font-size:12.5px;width:auto;">
+            <option value="ptr" ${adminPriceMode === 'ptr' ? 'selected' : ''}>PTR</option>
+            <option value="ptr_scheme" ${adminPriceMode === 'ptr_scheme' ? 'selected' : ''}>Scheme</option>
+            <option value="net_rate" ${adminPriceMode === 'net_rate' ? 'selected' : ''}>Net Rate</option>
+          </select>
+        ` : `
+          <select id="prod-sort-select" class="form-control" style="padding:7px 10px;font-size:12.5px;width:auto;">
+            <option value="featured" ${filters.sortBy === 'featured' ? 'selected' : ''}>Sort: Featured</option>
+            <option value="name-asc" ${filters.sortBy === 'name-asc' ? 'selected' : ''}>Name A–Z</option>
+            <option value="price-asc" ${filters.sortBy === 'price-asc' ? 'selected' : ''}>MRP Low–High</option>
+            <option value="price-desc" ${filters.sortBy === 'price-desc' ? 'selected' : ''}>MRP High–Low</option>
+          </select>
+        `}
         <button type="button" id="prod-open-filter-btn" class="btn btn-secondary btn-sm">
           ${icon('filter', 14)} Filter
         </button>
@@ -77,14 +85,6 @@ export function renderProductsScreen(container) {
       <button type="button" class="status-tab-pill ${filters.tag === 'upcoming' ? 'active' : ''}" data-tag="upcoming">Upcoming</button>
       <button type="button" class="status-tab-pill ${filters.tag === 'saved' ? 'active' : ''}" data-tag="saved">Saved (${state.savedProductIds.length})</button>
     </div>
-
-    ${!isCustomer ? `
-      <div class="order-status-tabs no-scrollbar" style="margin-bottom:12px;">
-        <button type="button" class="status-tab-pill ${adminPriceMode === 'ptr' ? 'active' : ''}" data-admin-price-mode="ptr">PTR</button>
-        <button type="button" class="status-tab-pill ${adminPriceMode === 'ptr_scheme' ? 'active' : ''}" data-admin-price-mode="ptr_scheme">Scheme</button>
-        <button type="button" class="status-tab-pill ${adminPriceMode === 'net_rate' ? 'active' : ''}" data-admin-price-mode="net_rate">Net Rate</button>
-      </div>
-    ` : ''}
 
     ${activeChips.length > 0 ? `
       <div class="active-filters-bar no-scrollbar">
@@ -114,16 +114,15 @@ export function renderProductsScreen(container) {
   bindProductCardEvents(container);
 
   document.getElementById('prod-open-filter-btn')?.addEventListener('click', openFilterModal);
+  document.getElementById('prod-rate-select')?.addEventListener('change', (e) => {
+    store.setState({ adminPriceMode: e.target.value });
+  });
   document.getElementById('prod-sort-select')?.addEventListener('change', (e) => {
     store.setFilters({ sortBy: e.target.value });
   });
 
   container.querySelectorAll('[data-tag]').forEach((btn) => {
     btn.addEventListener('click', () => store.setFilters({ tag: btn.dataset.tag }));
-  });
-
-  container.querySelectorAll('[data-admin-price-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => store.setState({ adminPriceMode: btn.dataset.adminPriceMode }));
   });
 
   container.querySelectorAll('[data-remove-type]').forEach((btn) => {
