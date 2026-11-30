@@ -10,7 +10,7 @@ import { renderVisualsScreen } from './screens/visuals.js';
 import { renderAboutScreen } from './screens/about.js';
 import { renderCustomizerScreen } from './screens/customizer.js';
 import { showToast } from './components/toast.js';
-import { startAutoSync } from './supabase-sync.js';
+import { startAutoSync, syncFromCloud } from './supabase-sync.js';
 
 function updateInteractiveBg(pattern) {
   let canvas = document.getElementById('interactive-bg-canvas');
@@ -262,9 +262,22 @@ function renderLoginScreen(mainEl, config) {
 
   const inputEl = document.getElementById('login-mobile');
   const errEl = document.getElementById('login-error-msg');
+  const submitBtn = document.getElementById('login-submit-btn');
 
-  const attemptLogin = (phoneVal) => {
-    const res = store.loginWithMobile(phoneVal);
+  const attemptLogin = async (phoneVal) => {
+    let res = store.loginWithMobile(phoneVal);
+    if (!res.ok) {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Checking cloud...';
+      }
+      await syncFromCloud(store);
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Continue to App';
+      }
+      res = store.loginWithMobile(phoneVal);
+    }
     if (!res.ok) {
       errEl.textContent = res.error;
       errEl.style.display = 'block';
@@ -278,7 +291,7 @@ function renderLoginScreen(mainEl, config) {
     );
   };
 
-  document.getElementById('login-submit-btn')?.addEventListener('click', () => {
+  submitBtn?.addEventListener('click', () => {
     attemptLogin(inputEl?.value || '');
   });
   inputEl?.addEventListener('keydown', (e) => {
