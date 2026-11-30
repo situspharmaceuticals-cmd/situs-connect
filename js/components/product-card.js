@@ -46,8 +46,8 @@ export function renderProductCardHtml(product, { state, config }) {
       adminRightLabel = 'Net Rate';
       adminRightValue = `${cur}${netPrice}`;
     } else if (adminPriceMode === 'ptr_scheme') {
-      adminRightLabel = `PTR (${schemeLabel})`;
-      adminRightValue = `${cur}${ptrPrice}`;
+      adminRightLabel = 'Scheme';
+      adminRightValue = schemeLabel;
     } else {
       adminRightLabel = 'PTR';
       adminRightValue = `${cur}${ptrPrice}`;
@@ -88,7 +88,9 @@ export function renderProductCardHtml(product, { state, config }) {
             </div>
             <div class="product-mrp-wrap" style="text-align:right;align-items:flex-end;">
               <span class="product-mrp-label">${esc(adminRightLabel)}</span>
-              <span class="product-mrp" style="color:var(--brand-primary);">${esc(adminRightValue)}</span>
+              ${adminPriceMode === 'ptr_scheme'
+                ? `<span class="badge badge-new" style="font-size:12px;font-weight:800;padding:3px 9px;border-radius:8px;">${esc(adminRightValue)}</span>`
+                : `<span class="product-mrp" style="color:var(--brand-primary);">${esc(adminRightValue)}</span>`}
             </div>
           </div>
         `}

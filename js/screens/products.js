@@ -81,7 +81,7 @@ export function renderProductsScreen(container) {
     ${!isCustomer ? `
       <div class="order-status-tabs no-scrollbar" style="margin-bottom:12px;">
         <button type="button" class="status-tab-pill ${adminPriceMode === 'ptr' ? 'active' : ''}" data-admin-price-mode="ptr">PTR</button>
-        <button type="button" class="status-tab-pill ${adminPriceMode === 'ptr_scheme' ? 'active' : ''}" data-admin-price-mode="ptr_scheme">PTR + Scheme</button>
+        <button type="button" class="status-tab-pill ${adminPriceMode === 'ptr_scheme' ? 'active' : ''}" data-admin-price-mode="ptr_scheme">Scheme</button>
         <button type="button" class="status-tab-pill ${adminPriceMode === 'net_rate' ? 'active' : ''}" data-admin-price-mode="net_rate">Net Rate</button>
       </div>
     ` : ''}
