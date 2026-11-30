@@ -663,70 +663,38 @@ export function openProfileDrawer() {
 
   const badgeText = isAdmin ? (config.brand.shortCode || 'AD') : initials;
 
+  const itemStyle = 'padding:10px 12px;text-align:left;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;font-size:12.5px;font-weight:600;letter-spacing:0.015em;color:#111827;box-shadow:none;';
+
   openModal({
-    title: isAdmin ? '' : 'My Profile',
+    title: '',
     drawerRight: true,
     content: `
-      <div style="display:flex;align-items:center;${isAdmin ? 'justify-content:center;' : 'gap:14px;'}padding:16px;border-radius:18px;background:var(--brand-gradient);color:#FFFFFF;margin-bottom:18px;">
-        <div style="width:54px;height:54px;border-radius:50%;background:#FFFFFF;color:var(--brand-primary);font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${esc(badgeText)}</div>
-        ${isAdmin ? '' : `
-          <div style="min-width:0;flex:1;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(state.user.name)}</span>
-            </div>
-            <div style="font-size:11px;opacity:0.82;margin-top:2px;">${esc(state.user.phone)}</div>
-          </div>
-        `}
-      </div>
+      ${isAdmin ? '' : `
+        <div style="padding:10px 12px;margin-bottom:10px;border-bottom:1px solid #E5E7EB;">
+          <div style="font-size:13.5px;font-weight:700;color:#111827;">${esc(state.user.name)}</div>
+          <div style="font-size:11.5px;color:#4B5563;margin-top:2px;">${esc(state.user.phone)}</div>
+        </div>
+      `}
 
-      <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;flex-direction:column;gap:6px;">
         ${isAdmin ? '' : `
-          <button type="button" class="card" id="prof-about-btn" style="padding:12px 14px;text-align:left;border:1.5px solid #BFDBFE;background:#EFF6FF;">
-            <span style="font-size:14px;font-weight:700;color:var(--brand-primary);">About</span>
-          </button>
+          <button type="button" class="card" id="prof-about-btn" style="${itemStyle}">About</button>
+          <button type="button" class="card" id="prof-saved-btn" style="${itemStyle}">Saved (${state.savedProductIds.length})</button>
         `}
 
-        ${isAdmin ? '' : `
-          <button type="button" class="card" id="prof-saved-btn" style="padding:12px 14px;text-align:left;">
-            <span style="font-size:14px;font-weight:700;">Saved (${state.savedProductIds.length})</span>
-          </button>
-        `}
-
-        <button type="button" class="card" id="prof-theme-btn" style="padding:12px 14px;text-align:left;">
-          <span style="font-size:14px;font-weight:700;">Theme</span>
-        </button>
+        <button type="button" class="card" id="prof-theme-btn" style="${itemStyle}">Theme</button>
 
         ${isAdmin ? `
-          <button type="button" class="card" id="prof-customers-btn" style="padding:12px 14px;text-align:left;border:1.5px solid #A7F3D0;background:#ECFDF5;">
-            <span style="font-size:13.5px;font-weight:800;color:#065F46;">Customers (${(state.customers || []).length})</span>
-          </button>
-
-          <button type="button" class="card" id="prof-admin-vis" style="padding:12px 14px;text-align:left;">
-            <span style="font-size:13.5px;font-weight:700;">Visuals</span>
-          </button>
-
-          <button type="button" class="card" id="prof-customizer-btn" style="padding:12px 14px;text-align:left;border:1.5px solid #BFDBFE;background:#EFF6FF;">
-            <span style="font-size:13.5px;font-weight:800;color:var(--brand-primary);">Admin Studio</span>
-          </button>
-
-          <button type="button" class="card" id="prof-spec-mgr-btn" style="padding:12px 14px;text-align:left;">
-            <span style="font-size:13.5px;font-weight:700;">Specialities</span>
-          </button>
-
-          <button type="button" class="card" id="prof-banners-btn" style="padding:12px 14px;text-align:left;">
-            <span style="font-size:13.5px;font-weight:700;">Banners & Nav</span>
-          </button>
-
-          <button type="button" class="card" id="prof-products-btn" style="padding:12px 14px;text-align:left;">
-            <span style="font-size:13.5px;font-weight:700;">Products</span>
-          </button>
-
-          <button type="button" class="card" id="prof-about-pay-btn" style="padding:12px 14px;text-align:left;">
-            <span style="font-size:13.5px;font-weight:700;">About & Payment</span>
-          </button>
+          <button type="button" class="card" id="prof-customers-btn" style="${itemStyle}">Customers (${(state.customers || []).length})</button>
+          <button type="button" class="card" id="prof-admin-vis" style="${itemStyle}">Visuals</button>
+          <button type="button" class="card" id="prof-customizer-btn" style="${itemStyle}">Admin Studio</button>
+          <button type="button" class="card" id="prof-spec-mgr-btn" style="${itemStyle}">Specialities</button>
+          <button type="button" class="card" id="prof-banners-btn" style="${itemStyle}">Banners & Nav</button>
+          <button type="button" class="card" id="prof-products-btn" style="${itemStyle}">Products</button>
+          <button type="button" class="card" id="prof-about-pay-btn" style="${itemStyle}">About & Payment</button>
         ` : ''}
 
-        <button type="button" class="btn btn-danger btn-full" id="prof-logout-btn" style="margin-top:12px;">
+        <button type="button" class="card" id="prof-logout-btn" style="${itemStyle}margin-top:8px;text-align:center;font-weight:700;border-color:#111827;">
           Logout
         </button>
       </div>

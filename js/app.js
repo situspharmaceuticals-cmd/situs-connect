@@ -12,7 +12,7 @@ import { renderCustomizerScreen } from './screens/customizer.js';
 import { showToast } from './components/toast.js';
 import { startAutoSync, syncFromCloud } from './supabase-sync.js';
 
-const APP_VERSION = 'v55';
+const APP_VERSION = 'v56';
 
 function updateInteractiveBg(pattern) {
   let canvas = document.getElementById('interactive-bg-canvas');
