@@ -44,18 +44,6 @@ export function renderOrdersScreen(container, subScreen = null) {
   const statusRank = { Pending: 1, Dispatched: 2, Delivered: 3 };
 
   container.innerHTML = `
-    ${isAdmin ? `
-    <!-- Top Prominent Pill Buttons: Price List & Special Offers (Admin only) -->
-    <div class="orders-top-actions">
-      <button type="button" id="orders-btn-pricelist" class="orders-action-pill pricelist">
-        ${icon('document', 18)} Price List
-      </button>
-      <button type="button" id="orders-btn-offers" class="orders-action-pill offers">
-        ${icon('star', 18)} Special Offers
-      </button>
-    </div>
-    ` : ''}
-
     <!-- Order Status Filter Pills -->
     <div class="order-status-tabs no-scrollbar">
       ${statuses.map((st) => {
@@ -142,12 +130,6 @@ export function renderOrdersScreen(container, subScreen = null) {
     `}
   `;
 
-  document.getElementById('orders-btn-pricelist')?.addEventListener('click', () => {
-    store.navigate('orders', 'pricelist');
-  });
-  document.getElementById('orders-btn-offers')?.addEventListener('click', () => {
-    store.navigate('orders', 'offers');
-  });
   document.getElementById('orders-empty-shop')?.addEventListener('click', () => {
     store.navigate('products');
   });
