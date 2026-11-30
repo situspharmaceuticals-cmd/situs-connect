@@ -631,17 +631,14 @@ export function openProfileDrawer() {
           <button type="button" class="card" id="prof-saved-btn" style="${itemStyle}">Saved (${state.savedProductIds.length})</button>
         `}
 
-        <button type="button" class="card" id="prof-theme-btn" style="${itemStyle}">Theme</button>
-
         ${isAdmin ? `
-          <button type="button" class="card" id="prof-customers-btn" style="${itemStyle}">Customers (${(state.customers || []).length})</button>
-          <button type="button" class="card" id="prof-admin-vis" style="${itemStyle}">Visuals</button>
-          <button type="button" class="card" id="prof-customizer-btn" style="${itemStyle}">Admin Studio</button>
           <button type="button" class="card" id="prof-spec-mgr-btn" style="${itemStyle}">Specialities</button>
           <button type="button" class="card" id="prof-banners-btn" style="${itemStyle}">Banners & Nav</button>
           <button type="button" class="card" id="prof-products-btn" style="${itemStyle}">Products</button>
           <button type="button" class="card" id="prof-about-pay-btn" style="${itemStyle}">About & Payment</button>
         ` : ''}
+
+        <button type="button" class="card" id="prof-theme-btn" style="${itemStyle}">Theme</button>
 
         <button type="button" class="card" id="prof-logout-btn" style="${itemStyle}margin-top:8px;text-align:center;font-weight:700;border-color:#111827;">
           Logout
