@@ -664,87 +664,65 @@ export function openProfileDrawer() {
   const badgeText = isAdmin ? (config.brand.shortCode || 'AD') : initials;
 
   openModal({
-    title: isAdmin ? 'Admin' : 'My Profile',
+    title: isAdmin ? '' : 'My Profile',
     drawerRight: true,
     content: `
-      <div style="display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:var(--brand-gradient);color:#FFFFFF;margin-bottom:18px;">
+      <div style="display:flex;align-items:center;${isAdmin ? 'justify-content:center;' : 'gap:14px;'}padding:16px;border-radius:18px;background:var(--brand-gradient);color:#FFFFFF;margin-bottom:18px;">
         <div style="width:54px;height:54px;border-radius:50%;background:#FFFFFF;color:var(--brand-primary);font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${esc(badgeText)}</div>
-        <div style="min-width:0;flex:1;">
-          ${isAdmin ? '' : `
+        ${isAdmin ? '' : `
+          <div style="min-width:0;flex:1;">
             <div style="display:flex;align-items:center;gap:6px;">
               <span style="font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(state.user.name)}</span>
             </div>
-          `}
-          <div class="profile-store-marquee" style="font-size:11.5px;opacity:0.9;"><span>${esc(state.user.designation)}</span></div>
-          <div style="font-size:11px;opacity:0.82;margin-top:2px;">${esc(state.user.phone)}</div>
-        </div>
+            <div style="font-size:11px;opacity:0.82;margin-top:2px;">${esc(state.user.phone)}</div>
+          </div>
+        `}
       </div>
 
       <div style="display:flex;flex-direction:column;gap:8px;">
         ${isAdmin ? '' : `
-          <button type="button" class="card" id="prof-about-btn" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;text-align:left;border:1.5px solid #BFDBFE;background:#EFF6FF;">
-            <span style="font-size:14px;font-weight:700;color:var(--brand-primary);display:flex;align-items:center;gap:10px;">
-              <span style="width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,#38BDF8,#0284C7);color:#FFF;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(2,132,199,0.3);">${icon('info', 16)}</span>
-              About
-            </span>
-            ${icon('chevronRight', 18)}
+          <button type="button" class="card" id="prof-about-btn" style="padding:12px 14px;text-align:left;border:1.5px solid #BFDBFE;background:#EFF6FF;">
+            <span style="font-size:14px;font-weight:700;color:var(--brand-primary);">About</span>
           </button>
         `}
 
         ${isAdmin ? '' : `
-          <button type="button" class="card" id="prof-saved-btn" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;text-align:left;">
-            <span style="font-size:14px;font-weight:700;display:flex;align-items:center;gap:10px;">
-              <span style="width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,#FBBF24,#EA580C);color:#FFF;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(234,88,12,0.3);">${icon('star', 16)}</span>
-              Saved (${state.savedProductIds.length})
-            </span>
-            ${icon('chevronRight', 18)}
+          <button type="button" class="card" id="prof-saved-btn" style="padding:12px 14px;text-align:left;">
+            <span style="font-size:14px;font-weight:700;">Saved (${state.savedProductIds.length})</span>
           </button>
         `}
 
-        <button type="button" class="card" id="prof-theme-btn" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;text-align:left;">
-          <span style="font-size:14px;font-weight:700;display:flex;align-items:center;gap:10px;">
-            <span style="width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,#A855F7,#EC4899);color:#FFF;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(236,72,153,0.3);">${icon('sliders', 16)}</span>
-            Theme
-          </span>
-          ${icon('chevronRight', 18)}
+        <button type="button" class="card" id="prof-theme-btn" style="padding:12px 14px;text-align:left;">
+          <span style="font-size:14px;font-weight:700;">Theme</span>
         </button>
 
         ${isAdmin ? `
-          <button type="button" class="card" id="prof-customers-btn" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;text-align:left;border:1.5px solid #A7F3D0;background:#ECFDF5;">
+          <button type="button" class="card" id="prof-customers-btn" style="padding:12px 14px;text-align:left;border:1.5px solid #A7F3D0;background:#ECFDF5;">
             <span style="font-size:13.5px;font-weight:800;color:#065F46;">Customers (${(state.customers || []).length})</span>
-            ${icon('chevronRight', 18)}
           </button>
 
-          <button type="button" class="card" id="prof-admin-vis" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;text-align:left;">
-            <span style="font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:8px;">${icon('presentation', 16)} Visuals</span>
-            ${icon('chevronRight', 18)}
+          <button type="button" class="card" id="prof-admin-vis" style="padding:12px 14px;text-align:left;">
+            <span style="font-size:13.5px;font-weight:700;">Visuals</span>
           </button>
 
-          <button type="button" class="card" id="prof-customizer-btn" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;text-align:left;border:1.5px solid #BFDBFE;background:#EFF6FF;">
-            <span style="font-size:13.5px;font-weight:800;color:var(--brand-primary);display:flex;align-items:center;gap:8px;">
-              ${icon('sliders', 16)} Admin Studio
-            </span>
-            ${icon('chevronRight', 18)}
+          <button type="button" class="card" id="prof-customizer-btn" style="padding:12px 14px;text-align:left;border:1.5px solid #BFDBFE;background:#EFF6FF;">
+            <span style="font-size:13.5px;font-weight:800;color:var(--brand-primary);">Admin Studio</span>
           </button>
 
-          <button type="button" class="card" id="prof-spec-mgr-btn" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;text-align:left;">
+          <button type="button" class="card" id="prof-spec-mgr-btn" style="padding:12px 14px;text-align:left;">
             <span style="font-size:13.5px;font-weight:700;">Specialities</span>
-            ${icon('chevronRight', 18)}
           </button>
 
-          <button type="button" class="card" id="prof-banners-btn" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;text-align:left;">
+          <button type="button" class="card" id="prof-banners-btn" style="padding:12px 14px;text-align:left;">
             <span style="font-size:13.5px;font-weight:700;">Banners & Nav</span>
-            ${icon('chevronRight', 18)}
           </button>
 
-          <button type="button" class="card" id="prof-products-btn" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;text-align:left;">
+          <button type="button" class="card" id="prof-products-btn" style="padding:12px 14px;text-align:left;">
             <span style="font-size:13.5px;font-weight:700;">Products</span>
-            ${icon('chevronRight', 18)}
           </button>
 
-          <button type="button" class="card" id="prof-about-pay-btn" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;text-align:left;">
+          <button type="button" class="card" id="prof-about-pay-btn" style="padding:12px 14px;text-align:left;">
             <span style="font-size:13.5px;font-weight:700;">About & Payment</span>
-            ${icon('chevronRight', 18)}
           </button>
         ` : ''}
 
