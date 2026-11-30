@@ -338,7 +338,7 @@ class AppStore {
   }
 
   getCartItemCount() {
-    return this.state.cart.reduce((sum, item) => sum + item.qty, 0);
+    return (this.state.cart || []).length;
   }
 
   getUnitPrice(product, unitType) {
