@@ -206,22 +206,40 @@ export async function syncFromCloud(store, { onNewOrders } = {}) {
       }
     }
 
-    if (Array.isArray(remoteCustomerRows) && remoteCustomerRows.length > 0) {
-      const remoteCustomers = remoteCustomerRows.map(fromDbCustomer);
-      const remoteCustIds = new Set(remoteCustomers.map((c) => c.id));
-      const localOnlyCusts = (state.customers || []).filter((c) => !remoteCustIds.has(c.id));
-      const mergedCustomers = [...remoteCustomers, ...localOnlyCusts];
-
-      if (JSON.stringify(mergedCustomers) !== JSON.stringify(state.customers || [])) {
-        patch.customers = mergedCustomers;
+    if (Array.isArray(remoteCustomerRows)) {
+      if (remoteCustomerRows.length > 0) {
+        const remoteCustomers = remoteCustomerRows.map(fromDbCustomer);
+        if (JSON.stringify(remoteCustomers) !== JSON.stringify(state.customers || [])) {
+          patch.customers = remoteCustomers;
+        }
+      } else if (state.userRole === 'admin' && (state.customers || []).length > 0) {
+        // Seed initial customers to cloud once if remote table is empty
+        Promise.all(
+          state.customers.map((c) => pushCustomerToCloud(config, c).catch(() => {}))
+        );
       }
     }
 
     if (Array.isArray(remoteKvRows)) {
+      const remoteKvMap = new Map(remoteKvRows.map((r) => [r.key, r.value]));
       for (const row of remoteKvRows) {
         if (SYNCED_KV_KEYS.includes(row.key) && row.value !== undefined) {
           if (JSON.stringify(row.value) !== JSON.stringify(state[row.key])) {
             patch[row.key] = row.value;
+          }
+        }
+      }
+
+      // If admin has local overrides/products/etc. not yet in cloud, push them up
+      if (state.userRole === 'admin' && !state.adminImpersonating) {
+        for (const key of SYNCED_KV_KEYS) {
+          if (!remoteKvMap.has(key) && state[key] !== undefined) {
+            const val = state[key];
+            const isNonEmptyObj = val && typeof val === 'object' && !Array.isArray(val) && Object.keys(val).length > 0;
+            const isNonEmptyArr = Array.isArray(val) && val.length > 0;
+            if (isNonEmptyObj || isNonEmptyArr) {
+              pushAppKvToCloud(config, key, val).catch(() => {});
+            }
           }
         }
       }
