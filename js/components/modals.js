@@ -237,9 +237,9 @@ export function openProductDetailModal(productId) {
         </div>
       ` : ''}
 
-      ${isCustomer ? '' : `<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
-        <strong>Manufacturer:</strong> ${esc(prod.manufacturer)}
-      </div>`}
+      ${prod.division ? `<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
+        <strong>Division:</strong> ${esc(prod.division)}
+      </div>` : ''}
       <div class="chip-list">
         ${(prod.specialities || []).map((s) => `<span class="chip" style="padding:4px 10px;font-size:11px;">${esc(s)}</span>`).join('')}
       </div>
@@ -347,17 +347,6 @@ export function openFilterModal() {
           `).join('')}
         </div>
       </div>
-
-      ${isCustomer ? '' : `<!-- Manufacturers (Searchable list — Admin only) -->
-      <div class="form-group">
-        <label class="form-label">Manufacturers</label>
-        <input type="search" id="filter-mfg-search" class="form-control" placeholder="Search manufacturer..." style="margin-bottom:8px;padding:8px 12px;" />
-        <div class="chip-list" id="filter-manufacturers">
-          ${config.manufacturers.map((m) => `
-            <button type="button" class="chip ${draft.manufacturers.includes(m) ? 'selected' : ''}" data-val="${esc(m)}">${esc(m)}</button>
-          `).join('')}
-        </div>
-      </div>`}
     `,
     footer: `
       <button type="button" class="btn btn-primary btn-full" id="filter-apply-btn">

@@ -589,16 +589,12 @@ function renderCatalogPanel(panel, state, config) {
     </div>
 
     <div class="card service-panel" style="margin-bottom:14px;">
-      <h3 class="section-title" style="margin-bottom:10px;">Divisions & Manufacturers</h3>
+      <h3 class="section-title" style="margin-bottom:10px;">Divisions</h3>
       <div class="form-group">
         <label class="form-label">Divisions (comma-separated)</label>
         <input type="text" id="cust-divs" class="form-control" value="${esc(config.divisions.join(', '))}" />
       </div>
-      <div class="form-group">
-        <label class="form-label">Manufacturers (comma-separated)</label>
-        <textarea id="cust-mfgs" class="form-control" rows="2">${esc(config.manufacturers.join(', '))}</textarea>
-      </div>
-      <button type="button" id="save-lists-btn" class="btn btn-primary btn-sm">Update Divisions & Manufacturers</button>
+      <button type="button" id="save-lists-btn" class="btn btn-primary btn-sm">Update Divisions</button>
     </div>
   `;
 
@@ -648,9 +644,8 @@ function renderCatalogPanel(panel, state, config) {
 
   document.getElementById('save-lists-btn')?.addEventListener('click', () => {
     const divisions = document.getElementById('cust-divs').value.split(',').map((s) => s.trim()).filter(Boolean);
-    const manufacturers = document.getElementById('cust-mfgs').value.split(',').map((s) => s.trim()).filter(Boolean);
-    store.updateConfigOverrides({ divisions, manufacturers });
-    showToast('Divisions & Manufacturers updated!', 'success');
+    store.updateConfigOverrides({ divisions });
+    showToast('Divisions updated!', 'success');
   });
 }
 

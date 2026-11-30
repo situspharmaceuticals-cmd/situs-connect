@@ -69,7 +69,7 @@ export function renderProductCardHtml(product, { state, config }) {
         <div class="product-info" data-open-detail="${esc(product.id)}">
           <div class="product-name">${esc(product.brandName)}</div>
           <div class="product-comp">${esc(product.composition)}</div>
-          <div class="product-packing">${esc(product.packing)} • ${esc(product.form)}</div>
+          <div class="product-packing">${esc(product.packing)} • ${esc(product.form)}${product.division ? ` • ${esc(product.division)}` : ''}</div>
           ${schemeBadgeHtml}
         </div>
       </div>
