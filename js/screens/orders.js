@@ -122,25 +122,17 @@ export function renderOrdersScreen(container, subScreen = null) {
                 ${o.items.map((it) => `
                   <div style="display:flex;justify-content:space-between;padding:2px 0;">
                     <span>${esc(it.brandName)} × ${it.qty} ${esc(it.unitType)}</span>
-                    ${isAdmin ? `<strong>${cur}${(it.qty * it.unitPrice).toFixed(0)}</strong>` : ''}
                   </div>
                 `).join('')}
                 ${o.deliveryDate ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border-subtle);font-size:11.5px;color:var(--brand-primary);font-weight:600;">Scheduled: ${esc(o.deliveryDate)}</div>` : ''}
                 ${o.note ? `<div style="margin-top:4px;font-size:11.5px;color:var(--text-muted);">Note: ${esc(o.note)}</div>` : ''}
               </div>
 
-              <div style="display:flex;justify-content:${isAdmin ? 'space-between' : 'flex-end'};align-items:center;gap:8px;flex-wrap:wrap;">
-                ${isAdmin ? `
-                <div>
-                  <span style="font-size:11px;color:var(--text-muted);">Order Total</span>
-                  <div style="font-size:16px;font-weight:800;color:var(--brand-primary);">${cur}${baseTotal.toFixed(2)}</div>
-                </div>
-                ` : ''}
+              <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;">
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                   ${isAdmin && o.status === 'Pending' ? `<button type="button" class="btn btn-sm btn-outline" data-advance-id="${esc(o.id)}" data-next="Dispatched">Mark Dispatched</button>` : ''}
                   ${isAdmin && o.status === 'Dispatched' ? `<button type="button" class="btn btn-sm btn-outline" data-advance-id="${esc(o.id)}" data-next="Delivered">Mark Delivered</button>` : ''}
                   <button type="button" class="btn btn-sm btn-primary" data-reorder-id="${esc(o.id)}">${icon('cart', 14)} Order Again</button>
-                  ${isAdmin ? `<button type="button" class="btn btn-sm btn-secondary" data-invoice-id="${esc(o.id)}">${icon('download', 14)} Invoice PDF</button>` : ''}
                 </div>
               </div>
             </article>
@@ -180,19 +172,6 @@ export function renderOrdersScreen(container, subScreen = null) {
       store.reorderItems(order.items);
       showToast(`Added ${order.items.length} item(s) from ${order.id} to cart`, 'success');
       openCartModal();
-    });
-  });
-
-  container.querySelectorAll('[data-invoice-id]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const order = state.orders.find((o) => o.id === btn.dataset.invoiceId);
-      if (!order) return;
-      const canvas = await renderOrderInvoiceCanvas({ order, user: state.user, config });
-      openPdfPreviewModal({
-        title: `Proforma Invoice — ${order.id}`,
-        canvases: [canvas],
-        filename: `${order.id.toLowerCase()}-invoice.pdf`
-      });
     });
   });
 }
