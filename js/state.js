@@ -11,7 +11,8 @@ import {
   pushOrderToCloud,
   patchOrderStatusInCloud,
   pushCustomerToCloud,
-  deleteCustomerFromCloud
+  deleteCustomerFromCloud,
+  pushAppKvToCloud
 } from './supabase-sync.js';
 
 const STORAGE_KEY = 'situs_pharma_app_state_v2';
@@ -169,6 +170,23 @@ class AppStore {
   setState(updater) {
     const next = typeof updater === 'function' ? updater(this.state) : updater;
     this.state = { ...this.state, ...next };
+    this.notify();
+
+    if (this.state.userRole === 'admin' && !this.state.adminImpersonating && next && typeof next === 'object') {
+      const cfg = this.getConfig();
+      for (const key of ['configOverrides', 'products', 'visits', 'certificates', 'uploadedDocs']) {
+        if (key in next) {
+          pushAppKvToCloud(cfg, key, this.state[key]).catch((err) =>
+            console.warn(`Cloud sync failed for ${key}:`, err)
+          );
+        }
+      }
+    }
+  }
+
+  setStateFromCloud(patch) {
+    if (!patch || typeof patch !== 'object') return;
+    this.state = { ...this.state, ...patch };
     this.notify();
   }
 

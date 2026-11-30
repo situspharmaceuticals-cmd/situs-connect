@@ -141,6 +141,22 @@ export async function deleteCustomerFromCloud(config, customerId) {
   return true;
 }
 
+const SYNCED_KV_KEYS = ['configOverrides', 'products', 'visits', 'certificates', 'uploadedDocs'];
+
+export async function pushAppKvToCloud(config, key, value) {
+  if (!isSupabaseConfigured(config) || !SYNCED_KV_KEYS.includes(key)) return false;
+  await sbFetch(config, 'app_kv?on_conflict=key', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({
+      key,
+      value,
+      updated_at: new Date().toISOString()
+    })
+  });
+  return true;
+}
+
 let syncInFlight = false;
 
 export async function syncFromCloud(store, { onNewOrders } = {}) {
@@ -149,9 +165,10 @@ export async function syncFromCloud(store, { onNewOrders } = {}) {
   syncInFlight = true;
 
   try {
-    const [remoteOrderRows, remoteCustomerRows] = await Promise.all([
+    const [remoteOrderRows, remoteCustomerRows, remoteKvRows] = await Promise.all([
       sbFetch(config, 'orders?select=*&order=created_at.desc'),
-      sbFetch(config, 'customers?select=*')
+      sbFetch(config, 'customers?select=*'),
+      sbFetch(config, 'app_kv?select=key,value')
     ]);
 
     const state = store.getState();
@@ -200,8 +217,22 @@ export async function syncFromCloud(store, { onNewOrders } = {}) {
       }
     }
 
+    if (Array.isArray(remoteKvRows)) {
+      for (const row of remoteKvRows) {
+        if (SYNCED_KV_KEYS.includes(row.key) && row.value !== undefined) {
+          if (JSON.stringify(row.value) !== JSON.stringify(state[row.key])) {
+            patch[row.key] = row.value;
+          }
+        }
+      }
+    }
+
     if (Object.keys(patch).length > 0) {
-      store.setState(patch);
+      if (typeof store.setStateFromCloud === 'function') {
+        store.setStateFromCloud(patch);
+      } else {
+        store.setState(patch);
+      }
     }
     return true;
   } catch (err) {
