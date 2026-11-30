@@ -469,28 +469,28 @@ export function openCartModal() {
         const itemScheme = entry.scheme || (isSchemeMode ? (p.scheme || '10+10') : '');
 
         return `
-          <div style="display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--border-subtle);border-radius:14px;margin-bottom:10px;background:#FFFFFF;">
-            <img src="${getProductPackagingSrc(p, config.brand.appName)}" alt="" style="width:54px;height:54px;object-fit:contain;background:#F8FAFC;border-radius:10px;padding:3px;" />
+          <div style="display:flex;gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--border-subtle);border-radius:14px;margin-bottom:10px;background:#FFFFFF;">
+            <span style="min-width:22px;height:22px;border-radius:50%;background:#F1F5F9;color:#111827;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${idx + 1}</span>
+            <img src="${getProductPackagingSrc(p, config.brand.appName)}" alt="" style="width:48px;height:48px;object-fit:contain;background:#F8FAFC;border-radius:10px;padding:3px;flex-shrink:0;" />
             <div style="flex:1;min-width:0;">
-              <div style="font-size:14px;font-weight:700;">${esc(p.brandName)}</div>
+              <div style="font-size:13.5px;font-weight:700;">${esc(p.brandName)}</div>
               <div style="font-size:11.5px;color:var(--text-muted);">${esc(p.packing)}</div>
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;">
-                <button type="button" class="badge badge-gst cart-unit-btn" data-idx="${idx}" title="Switch Box/Piece" style="cursor:pointer;">Unit: ${esc(entry.unitType)} ⇄</button>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px;">
+                <span class="badge badge-gst" style="font-size:10.5px;">${entry.qty} ${esc(entry.unitType)}</span>
                 ${itemScheme ? `<span class="badge badge-new" style="font-size:10.5px;font-weight:800;">Scheme ${esc(itemScheme)} × ${entry.qty}</span>` : ''}
               </div>
             </div>
-            <div class="qty-stepper">
-              <button type="button" class="cart-dec" data-idx="${idx}">−</button>
-              <span>${entry.qty}</span>
-              <button type="button" class="cart-inc" data-idx="${idx}">+</button>
-            </div>
+            <button type="button" class="btn btn-sm btn-danger cart-remove-btn" data-idx="${idx}" data-qty="${entry.qty}" aria-label="Remove" style="padding:6px 10px;font-size:11.5px;flex-shrink:0;">
+              Delete
+            </button>
           </div>
         `;
       })
       .join('');
 
+    const productCount = state.cart.length;
     openModal({
-      title: `Shopping Cart (${store.getCartItemCount()} items)`,
+      title: `Shopping Cart (${productCount} product${productCount === 1 ? '' : 's'})`,
       content: `
         <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
           <button type="button" id="cart-clear-btn" class="btn btn-sm btn-danger">CLEAR</button>
@@ -521,21 +521,10 @@ export function openCartModal() {
           showToast('Cart cleared', 'info');
           renderCartContent();
         });
-        document.querySelectorAll('.cart-dec').forEach((btn) => {
+        document.querySelectorAll('.cart-remove-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
-            store.updateCartItemQty(Number(btn.dataset.idx), -1);
-            renderCartContent();
-          });
-        });
-        document.querySelectorAll('.cart-inc').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            store.updateCartItemQty(Number(btn.dataset.idx), 1);
-            renderCartContent();
-          });
-        });
-        document.querySelectorAll('.cart-unit-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            store.toggleCartItemUnit(Number(btn.dataset.idx));
+            store.updateCartItemQty(Number(btn.dataset.idx), -Number(btn.dataset.qty || 9999));
+            showToast('Removed from cart', 'info');
             renderCartContent();
           });
         });
