@@ -1,0 +1,29 @@
+# Optional GitHub Actions workflow to deploy directly to Hostinger via FTPS
+# Note: Hostinger also supports direct zero-config Git auto-deploy from hPanel -> Git.
+# If using this workflow, add FTP_SERVER, FTP_USERNAME, and FTP_PASSWORD in GitHub Secrets.
+
+name: Deploy Situs Pharma to Hostinger
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Sync files to Hostinger public_html
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ./public_html/
+          exclude: |
+            **/.git*
+            **/.github/**
+            README.md

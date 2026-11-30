@@ -1,0 +1,1041 @@
+import { store } from '../state.js';
+import { icon } from '../icons.js';
+import { triggerBlobDownload } from '../pdf-generator.js';
+import { openModal, closeModal } from '../components/modals.js';
+import { showToast } from '../components/toast.js';
+
+function esc(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve) => {
+    if (!file) return resolve('');
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(file);
+  });
+}
+
+let activeCustTab = 'customers';
+
+export function renderCustomizerScreen(container, initialTab = null) {
+  if (initialTab) activeCustTab = initialTab;
+  const state = store.getState();
+  const config = store.getConfig();
+
+  const tabs = [
+    { id: 'customers', label: 'Customers' },
+    { id: 'brand', label: 'Brand & Theme' },
+    { id: 'home', label: 'Banners & Nav' },
+    { id: 'catalog', label: 'Products & Lists' },
+    { id: 'specialities', label: 'Specialities' },
+    { id: 'about', label: 'About & Payment' },
+    { id: 'export', label: 'GitHub & Hostinger' }
+  ];
+
+  container.innerHTML = `
+    <div class="subscreen-bar">
+      <button type="button" class="subscreen-back-btn" id="cust-back-btn">${icon('back', 16)} Back</button>
+      <h2 class="subscreen-title">Admin Studio & Customizer</h2>
+    </div>
+
+    <div class="customizer-tabs no-scrollbar">
+      ${tabs.map((t) => `
+        <button type="button" class="status-tab-pill ${activeCustTab === t.id ? 'active' : ''}" data-cust-tab="${t.id}">
+          ${esc(t.label)}
+        </button>
+      `).join('')}
+    </div>
+
+    <div id="cust-panel-host"></div>
+  `;
+
+  document.getElementById('cust-back-btn')?.addEventListener('click', () => {
+    store.navigate('home', null);
+  });
+
+  container.querySelectorAll('[data-cust-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeCustTab = btn.dataset.custTab;
+      renderCustomizerScreen(container);
+    });
+  });
+
+  const panel = document.getElementById('cust-panel-host');
+  if (activeCustTab === 'customers') renderCustomersPanel(panel, state, config);
+  else if (activeCustTab === 'brand') renderBrandThemePanel(panel, config);
+  else if (activeCustTab === 'home') renderHomeNavPanel(panel, config);
+  else if (activeCustTab === 'catalog') renderCatalogPanel(panel, state, config);
+  else if (activeCustTab === 'specialities') renderSpecialitiesPanel(panel, state, config);
+  else if (activeCustTab === 'about') renderAboutPayPanel(panel, config);
+  else renderExportPanel(panel);
+}
+
+/* ================================================================
+   0. CUSTOMERS & LOGIN ACCESS PANEL
+================================================================ */
+function renderCustomersPanel(panel, state, config) {
+  const customers = state.customers || [];
+  const adminPhones = (config.auth?.adminPhones || ['9811255430']).join(', ');
+
+  panel.innerHTML = `
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <h3 class="section-title" style="margin-bottom:6px;">Add Customer for Mobile Login</h3>
+      <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-muted);">
+        Customers sign in with their 10-digit mobile number only (no password) and stay logged in permanently.
+      </p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Customer Name</label>
+          <input type="text" id="ac-name" class="form-control" placeholder="e.g. Ramesh Gupta" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mobile Number *</label>
+          <input type="tel" inputmode="numeric" id="ac-phone" class="form-control" placeholder="10-digit mobile" maxlength="14" />
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Firm / Medical Store</label>
+          <input type="text" id="ac-firm" class="form-control" placeholder="e.g. Sri Lakshmi Medicals" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">City / Area</label>
+          <input type="text" id="ac-city" class="form-control" placeholder="e.g. Bengaluru" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Customer Type</label>
+        <select id="ac-type" class="form-control">
+          <option value="presentation">1. Presentation (PTR Only)</option>
+          <option value="scheme">2. Scheme (PTR + Scheme e.g. 10+10, 10+12)</option>
+          <option value="net_rate">3. Net Rate</option>
+        </select>
+      </div>
+      <button type="button" id="ac-add-btn" class="btn btn-primary btn-full">+ Add Customer Login</button>
+    </div>
+
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <div class="section-header">
+        <h3 class="section-title">Registered Customers (${customers.length})</h3>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${customers.length === 0 ? `<p style="font-size:13px;color:var(--text-muted);margin:0;">No customers added yet.</p>` : customers.map((c) => `
+          <div style="padding:12px;border:1px solid var(--border-subtle);border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div style="min-width:0;">
+              <div style="font-size:14px;font-weight:700;">${esc(c.name)} <span class="badge ${c.active !== false ? 'badge-new' : 'badge-upcoming'}" style="margin-left:4px;">${c.active !== false ? 'Active' : 'Disabled'}</span></div>
+              <div style="font-size:12px;color:var(--brand-primary);font-weight:700;margin-top:2px;">+91 ${esc(c.phone)}</div>
+              <div style="font-size:11.5px;color:var(--text-muted);">${esc(c.firmName || '')} ${c.city ? `• ${esc(c.city)}` : ''}</div>
+              <select class="form-control ac-type-select" data-id="${esc(c.id)}" style="margin-top:6px;padding:4px 8px;font-size:11.5px;width:auto;">
+                <option value="presentation" ${(c.customerType || 'presentation') === 'presentation' ? 'selected' : ''}>Presentation (PTR Only)</option>
+                <option value="scheme" ${c.customerType === 'scheme' ? 'selected' : ''}>Scheme (PTR + Scheme)</option>
+                <option value="net_rate" ${c.customerType === 'net_rate' ? 'selected' : ''}>Net Rate</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button type="button" class="btn btn-sm btn-secondary ac-impersonate" data-id="${esc(c.id)}" title="Open Customer Panel & Order">Open Panel</button>
+              <button type="button" class="toggle-switch ${c.active !== false ? 'on' : ''} ac-toggle" data-id="${esc(c.id)}" title="Enable/Disable Login"></button>
+              <button type="button" class="btn btn-sm btn-danger ac-del" data-id="${esc(c.id)}">${icon('trash', 14)}</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="card service-panel">
+      <h3 class="section-title" style="margin-bottom:8px;">Admin Mobile Numbers</h3>
+      <p style="margin:0 0 10px;font-size:12px;color:var(--text-muted);">Comma-separated 10-digit mobile numbers that open the full Admin Panel.</p>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="admin-phones-input" class="form-control" value="${esc(adminPhones)}" />
+        <button type="button" id="save-admin-phones" class="btn btn-secondary btn-sm">Save</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('ac-add-btn')?.addEventListener('click', () => {
+    const name = document.getElementById('ac-name').value.trim();
+    const phone = document.getElementById('ac-phone').value.trim();
+    const firmName = document.getElementById('ac-firm').value.trim();
+    const city = document.getElementById('ac-city').value.trim();
+    const digits = phone.replace(/\D/g, '');
+    if (digits.length < 10) {
+      showToast('Enter a valid 10-digit mobile number', 'error');
+      return;
+    }
+    const customerType = document.getElementById('ac-type')?.value || 'presentation';
+    store.addCustomer({
+      name: name || firmName || 'Pharmacy Partner',
+      firmName: firmName || 'Registered Pharmacy',
+      phone,
+      city,
+      customerType
+    });
+    showToast(`Customer +91 ${digits.slice(-10)} added for login!`, 'success');
+  });
+
+  panel.querySelectorAll('.ac-type-select').forEach((sel) => {
+    sel.addEventListener('change', () => {
+      store.updateCustomer(sel.dataset.id, { customerType: sel.value });
+      showToast('Customer type updated!', 'success');
+    });
+  });
+
+  panel.querySelectorAll('.ac-impersonate').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (store.impersonateCustomer(btn.dataset.id)) {
+        showToast('Entered Customer Panel (tap ← Admin anytime to return)', 'info', 3000);
+      }
+    });
+  });
+
+  panel.querySelectorAll('.ac-toggle').forEach((tgl) => {
+    tgl.addEventListener('click', () => {
+      const cust = customers.find((c) => c.id === tgl.dataset.id);
+      if (!cust) return;
+      store.updateCustomer(cust.id, { active: cust.active === false });
+      showToast(cust.active === false ? 'Customer login enabled' : 'Customer login disabled', 'info');
+    });
+  });
+
+  panel.querySelectorAll('.ac-del').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      store.deleteCustomer(btn.dataset.id);
+      showToast('Customer removed', 'info');
+    });
+  });
+
+  document.getElementById('save-admin-phones')?.addEventListener('click', () => {
+    const list = document.getElementById('admin-phones-input').value
+      .split(',')
+      .map((s) => s.replace(/\D/g, '').slice(-10))
+      .filter((s) => s.length >= 10);
+    if (list.length === 0) {
+      showToast('Keep at least one valid 10-digit Admin mobile number', 'error');
+      return;
+    }
+    store.updateConfigOverrides({ auth: { adminPhones: list } });
+    showToast('Admin mobile numbers updated!', 'success');
+  });
+}
+
+/* ================================================================
+   1. BRAND & THEME PANEL
+================================================================ */
+function renderBrandThemePanel(panel, config) {
+  const presets = [
+    { name: 'Corporate Blue', primary: '#0D47A1', light: '#1565C0', dark: '#082E6B', soft: '#E3F2FD' },
+    { name: 'Clinical Emerald', primary: '#065F46', light: '#059669', dark: '#064E3B', soft: '#D1FAE5' },
+    { name: 'Indigo Pharma', primary: '#312E81', light: '#4338CA', dark: '#1E1B4B', soft: '#E0E7FF' },
+    { name: 'Med Teal', primary: '#0F766E', light: '#0D9488', dark: '#115E59', soft: '#CCFBF1' },
+    { name: 'Crimson Bio', primary: '#9F1239', light: '#E11D48', dark: '#881337', soft: '#FFE4E6' }
+  ];
+
+  panel.innerHTML = `
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <h3 class="section-title" style="margin-bottom:12px;">Quick Color Presets</h3>
+      <div class="swatch-grid">
+        ${presets.map((p, i) => `
+          <button type="button" class="theme-preset-btn" data-preset="${i}">
+            <span style="width:18px;height:18px;border-radius:6px;background:${p.primary};flex-shrink:0;"></span>
+            <span>${esc(p.name)}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <h3 class="section-title" style="margin-bottom:12px;">Brand Identity</h3>
+      <div class="form-group">
+        <label class="form-label">Application / Company Name</label>
+        <input type="text" id="cb-name" class="form-control" value="${esc(config.brand.appName)}" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Short Code</label>
+          <input type="text" id="cb-short" class="form-control" value="${esc(config.brand.shortCode)}" maxlength="4" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Currency Symbol</label>
+          <input type="text" id="cb-currency" class="form-control" value="${esc(config.brand.currency)}" maxlength="4" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Corporate Tagline</label>
+        <input type="text" id="cb-tagline" class="form-control" value="${esc(config.brand.tagline)}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Watermark & Certificate Issuer</label>
+        <input type="text" id="cb-issuer" class="form-control" value="${esc(config.brand.certificateIssuer)}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Header Greeting & Search Placeholder</label>
+        <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:8px;">
+          <input type="text" id="cb-greet" class="form-control" value="${esc(config.header.greetingText)}" />
+          <input type="text" id="cb-search-ph" class="form-control" value="${esc(config.header.searchPlaceholder)}" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Custom App Logo (Optional)</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="file" id="cb-logo-file" accept="image/*" class="form-control" />
+          ${config.brand.logoUrl ? `<button type="button" id="cb-clear-logo" class="btn btn-sm btn-danger">Clear</button>` : ''}
+        </div>
+      </div>
+    </div>
+
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <h3 class="section-title" style="margin-bottom:12px;">Theme Colors & Typography</h3>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px;">
+        <label class="form-group" style="margin:0;">
+          <span class="form-label">Primary Color</span>
+          <input type="color" id="ct-primary" class="form-control" style="height:42px;padding:4px;" value="${esc(config.theme.primaryColor)}" />
+        </label>
+        <label class="form-group" style="margin:0;">
+          <span class="form-label">Primary Light</span>
+          <input type="color" id="ct-light" class="form-control" style="height:42px;padding:4px;" value="${esc(config.theme.primaryLight)}" />
+        </label>
+        <label class="form-group" style="margin:0;">
+          <span class="form-label">Page Background</span>
+          <input type="color" id="ct-bg" class="form-control" style="height:42px;padding:4px;" value="${esc(config.theme.pageBg)}" />
+        </label>
+        <label class="form-group" style="margin:0;">
+          <span class="form-label">Accent Orange/Red</span>
+          <input type="color" id="ct-orange" class="form-control" style="height:42px;padding:4px;" value="${esc(config.theme.orangeAccent)}" />
+        </label>
+        <label class="form-group" style="margin:0;">
+          <span class="form-label">Success Green</span>
+          <input type="color" id="ct-green" class="form-control" style="height:42px;padding:4px;" value="${esc(config.theme.greenSuccess)}" />
+        </label>
+        <label class="form-group" style="margin:0;">
+          <span class="form-label">Soft Blue Tint</span>
+          <input type="color" id="ct-soft" class="form-control" style="height:42px;padding:4px;" value="${esc(config.theme.softBlue)}" />
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Card Corner Radius: <strong id="ct-rad-val">${config.theme.borderRadius}px</strong></label>
+        <input type="range" id="ct-radius" class="reminder-range" min="6" max="24" value="${config.theme.borderRadius}" />
+      </div>
+
+      <button type="button" id="save-brand-theme" class="btn btn-primary btn-full">Apply Brand & Theme Changes</button>
+    </div>
+  `;
+
+  panel.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = presets[Number(btn.dataset.preset)];
+      store.updateConfigOverrides({
+        theme: {
+          primaryColor: p.primary,
+          primaryLight: p.light,
+          primaryDark: p.dark,
+          softBlue: p.soft
+        }
+      });
+      showToast(`Applied ${p.name} theme!`, 'success');
+    });
+  });
+
+  document.getElementById('ct-radius')?.addEventListener('input', (e) => {
+    document.getElementById('ct-rad-val').textContent = `${e.target.value}px`;
+  });
+
+  document.getElementById('cb-logo-file')?.addEventListener('change', async (e) => {
+    const dataUrl = await readFileAsDataUrl(e.target.files?.[0]);
+    if (dataUrl) {
+      store.updateConfigOverrides({ brand: { logoUrl: dataUrl } });
+      showToast('Custom logo uploaded!', 'success');
+    }
+  });
+
+  document.getElementById('cb-clear-logo')?.addEventListener('click', () => {
+    store.updateConfigOverrides({ brand: { logoUrl: '' } });
+    showToast('Reverted to vector emblem', 'info');
+  });
+
+  document.getElementById('save-brand-theme')?.addEventListener('click', () => {
+    const appName = document.getElementById('cb-name').value.trim() || 'Situs Pharma';
+    const issuer = document.getElementById('cb-issuer').value.trim() || appName;
+    store.updateConfigOverrides({
+      brand: {
+        appName,
+        shortCode: document.getElementById('cb-short').value.trim() || 'SP',
+        currency: document.getElementById('cb-currency').value.trim() || '₹',
+        tagline: document.getElementById('cb-tagline').value.trim(),
+        watermarkText: issuer,
+        certificateIssuer: issuer
+      },
+      header: {
+        greetingText: document.getElementById('cb-greet').value.trim() || 'Welcome Back,',
+        searchPlaceholder: document.getElementById('cb-search-ph').value.trim()
+      },
+      theme: {
+        primaryColor: document.getElementById('ct-primary').value,
+        primaryLight: document.getElementById('ct-light').value,
+        pageBg: document.getElementById('ct-bg').value,
+        orangeAccent: document.getElementById('ct-orange').value,
+        greenSuccess: document.getElementById('ct-green').value,
+        softBlue: document.getElementById('ct-soft').value,
+        borderRadius: Number(document.getElementById('ct-radius').value)
+      }
+    });
+    showToast('Brand & Theme saved!', 'success');
+  });
+}
+
+/* ================================================================
+   2. BANNERS, SERVICES & NAVIGATION PANEL
+================================================================ */
+function renderHomeNavPanel(panel, config) {
+  panel.innerHTML = `
+    <!-- Bottom Tabs Visibility & Labels -->
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <h3 class="section-title" style="margin-bottom:10px;">Bottom Navigation Labels</h3>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${config.navigation.map((n, i) => `
+          <div style="display:flex;align-items:center;gap:10px;">
+            <input type="text" class="form-control nav-label-input" data-idx="${i}" value="${esc(n.label)}" />
+            <button type="button" class="toggle-switch ${n.visible !== false ? 'on' : ''} nav-vis-toggle" data-idx="${i}" aria-label="Toggle ${esc(n.label)}"></button>
+          </div>
+        `).join('')}
+      </div>
+      <button type="button" id="save-nav-btn" class="btn btn-primary btn-sm" style="margin-top:12px;">Save Navigation</button>
+    </div>
+
+    <!-- Home Services Labels & Toggles -->
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <h3 class="section-title" style="margin-bottom:10px;">Home Services Tiles</h3>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${config.services.map((s, i) => `
+          <div style="display:flex;align-items:center;gap:10px;">
+            <input type="text" class="form-control svc-label-input" data-idx="${i}" value="${esc(s.label)}" />
+            <button type="button" class="toggle-switch ${s.enabled !== false ? 'on' : ''} svc-en-toggle" data-idx="${i}" aria-label="Toggle ${esc(s.label)}"></button>
+          </div>
+        `).join('')}
+      </div>
+      <button type="button" id="save-svc-btn" class="btn btn-primary btn-sm" style="margin-top:12px;">Save Services</button>
+    </div>
+
+    <!-- Hero Banners Manager -->
+    <div class="card service-panel">
+      <div class="section-header">
+        <h3 class="section-title">Hero Promotional Banners</h3>
+        <button type="button" id="add-banner-btn" class="btn btn-sm btn-secondary">+ Add Banner</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#F8FAFC;border-radius:12px;border:1px solid var(--border-subtle);margin-bottom:12px;">
+        <div>
+          <div style="font-size:13.5px;font-weight:700;">Show Banners in Customer Panel</div>
+          <div style="font-size:11.5px;color:var(--text-muted);">Turn ON/OFF promotional banners on the customer Products screen</div>
+        </div>
+        <button type="button" id="toggle-customer-banners" class="toggle-switch ${config.showCustomerBanners ? 'on' : ''}" aria-label="Toggle customer banners"></button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        ${config.heroBanners.map((b, i) => `
+          <div style="padding:12px;border:1px solid var(--border-subtle);border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+              ${b.imageUrl ? `<img src="${esc(b.imageUrl)}" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover;flex-shrink:0;" />` : ''}
+              <div style="min-width:0;">
+                <span class="badge badge-gst">${esc(b.badge)}</span>
+                <div style="font-size:13.5px;font-weight:700;margin-top:4px;">${esc(b.title)}</div>
+                <div style="font-size:11.5px;color:var(--text-muted);">${esc(b.subtitle)}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" class="btn btn-sm btn-secondary edit-banner-btn" data-idx="${i}">Edit / Image</button>
+              <button type="button" class="btn btn-sm btn-danger del-banner-btn" data-idx="${i}">${icon('trash', 14)}</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  panel.querySelectorAll('.nav-vis-toggle, .svc-en-toggle').forEach((tgl) => {
+    tgl.addEventListener('click', () => tgl.classList.toggle('on'));
+  });
+
+  document.getElementById('save-nav-btn')?.addEventListener('click', () => {
+    const nextNav = config.navigation.map((n, i) => ({
+      ...n,
+      label: panel.querySelector(`.nav-label-input[data-idx="${i}"]`)?.value.trim() || n.label,
+      visible: panel.querySelector(`.nav-vis-toggle[data-idx="${i}"]`)?.classList.contains('on')
+    }));
+    store.updateConfigOverrides({ navigation: nextNav });
+    showToast('Navigation tabs updated!', 'success');
+  });
+
+  document.getElementById('save-svc-btn')?.addEventListener('click', () => {
+    const nextSvc = config.services.map((s, i) => ({
+      ...s,
+      label: panel.querySelector(`.svc-label-input[data-idx="${i}"]`)?.value.trim() || s.label,
+      enabled: panel.querySelector(`.svc-en-toggle[data-idx="${i}"]`)?.classList.contains('on')
+    }));
+    store.updateConfigOverrides({ services: nextSvc });
+    showToast('Services updated!', 'success');
+  });
+
+  document.getElementById('toggle-customer-banners')?.addEventListener('click', (e) => {
+    const nextVal = !e.currentTarget.classList.contains('on');
+    store.updateConfigOverrides({ showCustomerBanners: nextVal });
+    showToast(nextVal ? 'Customer banners turned ON' : 'Customer banners turned OFF', 'info');
+  });
+
+  panel.querySelectorAll('.edit-banner-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.idx);
+      const b = config.heroBanners[idx];
+      if (!b) return;
+      let imgUrl = b.imageUrl || '';
+      openModal({
+        title: 'Edit Banner & Image',
+        content: `
+          <div class="form-group"><label class="form-label">Badge Label</label><input id="eb-badge" class="form-control" value="${esc(b.badge)}" /></div>
+          <div class="form-group"><label class="form-label">Title</label><input id="eb-title" class="form-control" value="${esc(b.title)}" /></div>
+          <div class="form-group"><label class="form-label">Subtitle</label><textarea id="eb-sub" class="form-control" rows="2">${esc(b.subtitle)}</textarea></div>
+          <div class="form-group"><label class="form-label">Banner Image (Upload new or replace)</label><input type="file" id="eb-img" accept="image/*" class="form-control" /></div>
+          ${imgUrl ? `<button type="button" id="eb-clear-img" class="btn btn-sm btn-danger">Remove Current Banner Image</button>` : ''}
+        `,
+        footer: `<button type="button" id="eb-save" class="btn btn-primary btn-full">Save Banner Changes</button>`,
+        onMount: () => {
+          document.getElementById('eb-img')?.addEventListener('change', async (e) => {
+            imgUrl = await readFileAsDataUrl(e.target.files?.[0]);
+          });
+          document.getElementById('eb-clear-img')?.addEventListener('click', () => {
+            imgUrl = '';
+            showToast('Image cleared — click Save to apply', 'info');
+          });
+          document.getElementById('eb-save')?.addEventListener('click', () => {
+            const next = config.heroBanners.map((item, i) =>
+              i === idx
+                ? {
+                    ...item,
+                    badge: document.getElementById('eb-badge').value.trim() || item.badge,
+                    title: document.getElementById('eb-title').value.trim() || item.title,
+                    subtitle: document.getElementById('eb-sub').value.trim(),
+                    imageUrl: imgUrl
+                  }
+                : item
+            );
+            store.updateConfigOverrides({ heroBanners: next });
+            closeModal();
+            showToast('Banner updated!', 'success');
+          });
+        }
+      });
+    });
+  });
+
+  panel.querySelectorAll('.del-banner-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (config.heroBanners.length <= 1) {
+        showToast('Keep at least 1 hero banner', 'error');
+        return;
+      }
+      const next = config.heroBanners.filter((_, i) => i !== Number(btn.dataset.idx));
+      store.updateConfigOverrides({ heroBanners: next });
+      showToast('Banner deleted', 'info');
+    });
+  });
+
+  document.getElementById('add-banner-btn')?.addEventListener('click', () => {
+    openModal({
+      title: 'New Hero Banner',
+      content: `
+        <div class="form-group"><label class="form-label">Badge Label</label><input id="nb-badge" class="form-control" value="FEATURED OFFER" /></div>
+        <div class="form-group"><label class="form-label">Title</label><input id="nb-title" class="form-control" placeholder="Banner headline..." /></div>
+        <div class="form-group"><label class="form-label">Subtitle</label><textarea id="nb-sub" class="form-control" rows="2"></textarea></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group"><label class="form-label">CTA Text</label><input id="nb-cta" class="form-control" value="Explore Catalog" /></div>
+          <div class="form-group"><label class="form-label">Contact Phone</label><input id="nb-phone" class="form-control" value="${esc(config.company.contact.phone)}" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Banner Image (Optional)</label><input type="file" id="nb-img" accept="image/*" class="form-control" /></div>
+      `,
+      footer: `<button type="button" id="nb-save" class="btn btn-primary btn-full">Add Hero Banner</button>`,
+      onMount: () => {
+        let imgUrl = '';
+        document.getElementById('nb-img')?.addEventListener('change', async (e) => {
+          imgUrl = await readFileAsDataUrl(e.target.files?.[0]);
+        });
+        document.getElementById('nb-save')?.addEventListener('click', () => {
+          const title = document.getElementById('nb-title').value.trim();
+          if (!title) return showToast('Enter banner title', 'error');
+          const next = [
+            ...config.heroBanners,
+            {
+              id: `banner-${Date.now()}`,
+              badge: document.getElementById('nb-badge').value.trim() || 'FEATURED',
+              title,
+              subtitle: document.getElementById('nb-sub').value.trim(),
+              ctaText: document.getElementById('nb-cta').value.trim() || 'Explore',
+              ctaTab: 'products',
+              phone: document.getElementById('nb-phone').value.trim(),
+              gradientStart: config.theme.primaryColor,
+              gradientEnd: config.theme.primaryLight,
+              imageUrl: imgUrl
+            }
+          ];
+          store.updateConfigOverrides({ heroBanners: next });
+          closeModal();
+          showToast('Hero banner added!', 'success');
+        });
+      }
+    });
+  });
+}
+
+/* ================================================================
+   3. PRODUCTS & LISTS PANEL
+================================================================ */
+function renderCatalogPanel(panel, state, config) {
+  panel.innerHTML = `
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <div class="section-header">
+        <h3 class="section-title">Products (${state.products.length})</h3>
+        <button type="button" id="cust-add-prod-btn" class="btn btn-sm btn-primary">+ New Product</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;">
+        ${state.products.map((p) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid var(--border-subtle);border-radius:10px;">
+            <div style="min-width:0;">
+              <div style="font-size:13.5px;font-weight:700;">${esc(p.brandName)}</div>
+              <div style="font-size:11px;color:var(--text-muted);">${esc(p.form)} • ${esc(p.packing)} • MRP ${esc(config.brand.currency)}${p.mrp}</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" class="btn btn-sm btn-secondary cust-edit-prod" data-id="${esc(p.id)}">Edit</button>
+              <button type="button" class="btn btn-sm btn-danger cust-del-prod" data-id="${esc(p.id)}">${icon('trash', 13)}</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <h3 class="section-title" style="margin-bottom:10px;">Divisions & Manufacturers</h3>
+      <div class="form-group">
+        <label class="form-label">Divisions (comma-separated)</label>
+        <input type="text" id="cust-divs" class="form-control" value="${esc(config.divisions.join(', '))}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Manufacturers (comma-separated)</label>
+        <textarea id="cust-mfgs" class="form-control" rows="2">${esc(config.manufacturers.join(', '))}</textarea>
+      </div>
+      <button type="button" id="save-lists-btn" class="btn btn-primary btn-sm">Update Divisions & Manufacturers</button>
+    </div>
+  `;
+
+  document.getElementById('cust-add-prod-btn')?.addEventListener('click', () => openProductEditorModal(null));
+  panel.querySelectorAll('.cust-edit-prod').forEach((b) => {
+    b.addEventListener('click', () => {
+      const prod = state.products.find((p) => p.id === b.dataset.id);
+      if (prod) openProductEditorModal(prod);
+    });
+  });
+  panel.querySelectorAll('.cust-del-prod').forEach((b) => {
+    btnDelHandler(b);
+  });
+
+  function btnDelHandler(b) {
+    b.addEventListener('click', () => {
+      const next = store.getState().products.filter((p) => p.id !== b.dataset.id);
+      store.setState({ products: next });
+      showToast('Product deleted', 'info');
+    });
+  }
+
+  document.getElementById('save-lists-btn')?.addEventListener('click', () => {
+    const divisions = document.getElementById('cust-divs').value.split(',').map((s) => s.trim()).filter(Boolean);
+    const manufacturers = document.getElementById('cust-mfgs').value.split(',').map((s) => s.trim()).filter(Boolean);
+    store.updateConfigOverrides({ divisions, manufacturers });
+    showToast('Divisions & Manufacturers updated!', 'success');
+  });
+}
+
+function openProductEditorModal(existingProd) {
+  const config = store.getConfig();
+  const isEdit = Boolean(existingProd);
+  const p = existingProd || {
+    brandName: '',
+    composition: '',
+    packing: '10*10 Alu-Alu',
+    form: config.productForms[0],
+    division: config.divisions[0],
+    specialities: ['General'],
+    manufacturer: config.manufacturers[0],
+    gst: 12,
+    mrp: 150,
+    ptr: 105,
+    piecesPerBox: 10,
+    isNew: true,
+    isUpcoming: false,
+    indications: '',
+    highlights: [],
+    imageUrl: ''
+  };
+
+  let uploadedImg = p.imageUrl || '';
+
+  openModal({
+    title: isEdit ? `Edit ${p.brandName}` : 'Add New Product',
+    wide: true,
+    content: `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label class="form-label">Brand Name</label><input id="pe-name" class="form-control" value="${esc(p.brandName)}" /></div>
+        <div class="form-group"><label class="form-label">Packing</label><input id="pe-pack" class="form-control" value="${esc(p.packing)}" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Composition</label><input id="pe-comp" class="form-control" value="${esc(p.composition)}" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Form</label>
+          <select id="pe-form" class="form-control">${config.productForms.map((f) => `<option ${p.form === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Division</label>
+          <select id="pe-div" class="form-control">${config.divisions.map((d) => `<option ${p.division === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div class="form-group"><label class="form-label">MRP</label><input type="number" id="pe-mrp" class="form-control" value="${p.mrp}" /></div>
+        <div class="form-group"><label class="form-label">PTR</label><input type="number" id="pe-ptr" class="form-control" value="${p.ptr}" /></div>
+        <div class="form-group"><label class="form-label">GST %</label><input type="number" id="pe-gst" class="form-control" value="${p.gst}" /></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Speciality</label>
+        <select id="pe-spec" class="form-control">${config.specialities.map((s) => `<option ${(p.specialities || [])[0] === s.name ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Indications</label>
+        <input id="pe-ind" class="form-control" value="${esc(p.indications || '')}" />
+      </div>
+      <div style="display:flex;gap:16px;margin-bottom:12px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;">
+          <input type="checkbox" id="pe-new" ${p.isNew ? 'checked' : ''} /> Mark as NEW
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;">
+          <input type="checkbox" id="pe-up" ${p.isUpcoming ? 'checked' : ''} /> Mark as UPCOMING
+        </label>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Custom Packaging Image (Optional)</label>
+        <input type="file" id="pe-img" accept="image/*" class="form-control" />
+      </div>
+    `,
+    footer: `<button type="button" id="pe-save" class="btn btn-primary btn-full">${isEdit ? 'Save Product Changes' : 'Create Product'}</button>`,
+    onMount: () => {
+      document.getElementById('pe-img')?.addEventListener('change', async (e) => {
+        uploadedImg = await readFileAsDataUrl(e.target.files?.[0]);
+      });
+
+      document.getElementById('pe-save')?.addEventListener('click', () => {
+        const brandName = document.getElementById('pe-name').value.trim();
+        const composition = document.getElementById('pe-comp').value.trim();
+        if (!brandName || !composition) {
+          showToast('Brand Name and Composition are required', 'error');
+          return;
+        }
+        const prodObj = {
+          ...p,
+          id: isEdit ? p.id : `sp-${Date.now()}`,
+          brandName,
+          composition,
+          packing: document.getElementById('pe-pack').value.trim() || '10*10',
+          form: document.getElementById('pe-form').value,
+          division: document.getElementById('pe-div').value,
+          specialities: [document.getElementById('pe-spec').value],
+          mrp: Number(document.getElementById('pe-mrp').value || 100),
+          ptr: Number(document.getElementById('pe-ptr').value || 70),
+          gst: Number(document.getElementById('pe-gst').value || 12),
+          isNew: document.getElementById('pe-new').checked,
+          isUpcoming: document.getElementById('pe-up').checked,
+          indications: document.getElementById('pe-ind').value.trim(),
+          imageUrl: uploadedImg
+        };
+
+        const curProducts = [...store.getState().products];
+        if (isEdit) {
+          const idx = curProducts.findIndex((item) => item.id === p.id);
+          if (idx >= 0) curProducts[idx] = prodObj;
+        } else {
+          curProducts.unshift(prodObj);
+        }
+        store.setState({ products: curProducts });
+        closeModal();
+        showToast(isEdit ? 'Product updated!' : 'New product added!', 'success');
+      });
+    }
+  });
+}
+
+/* ================================================================
+   3B. SPECIALITIES MANAGER (Add, Delete & Assign Products)
+================================================================ */
+function renderSpecialitiesPanel(panel, state, config) {
+  const specs = config.specialities || [];
+  const products = state.products || [];
+
+  panel.innerHTML = `
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <h3 class="section-title" style="margin-bottom:10px;">Add New Speciality</h3>
+      <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Speciality Name</label>
+          <input type="text" id="sp-new-name" class="form-control" placeholder="e.g. Hepatology" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Accent Color</label>
+          <input type="color" id="sp-new-color" class="form-control" value="#0D47A1" style="height:42px;padding:4px;" />
+        </div>
+      </div>
+      <button type="button" id="sp-add-btn" class="btn btn-primary btn-full">+ Add Speciality</button>
+    </div>
+
+    <div class="card service-panel">
+      <h3 class="section-title" style="margin-bottom:10px;">Manage Specialities (${specs.length})</h3>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${specs.map((sp, idx) => {
+          const count = products.filter((p) => (p.specialities || []).includes(sp.name)).length;
+          return `
+            <div style="padding:10px 12px;border:1px solid var(--border-subtle);border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div style="min-width:0;">
+                <div style="font-size:13.5px;font-weight:700;color:${esc(sp.color || 'var(--text-primary)')};">${esc(sp.name)}</div>
+                <div style="font-size:11.5px;color:var(--text-muted);">${count} product${count === 1 ? '' : 's'} assigned</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-shrink:0;">
+                <button type="button" class="btn btn-sm btn-secondary sp-edit-prods" data-name="${esc(sp.name)}">Products</button>
+                <button type="button" class="btn btn-sm btn-danger sp-del-btn" data-idx="${idx}">${icon('trash', 14)}</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('sp-add-btn')?.addEventListener('click', () => {
+    const name = document.getElementById('sp-new-name')?.value.trim();
+    const color = document.getElementById('sp-new-color')?.value || '#0D47A1';
+    if (!name) {
+      showToast('Enter a speciality name', 'error');
+      return;
+    }
+    if (specs.some((s) => s.name.toLowerCase() === name.toLowerCase())) {
+      showToast('Speciality already exists', 'error');
+      return;
+    }
+    const next = [...specs, { name, icon: 'cross', color, bg: '#E3F2FD' }];
+    store.updateConfigOverrides({ specialities: next });
+    showToast(`Added "${name}" speciality!`, 'success');
+  });
+
+  panel.querySelectorAll('.sp-del-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.idx);
+      const removed = specs[idx];
+      const next = specs.filter((_, i) => i !== idx);
+      store.updateConfigOverrides({ specialities: next });
+      showToast(`Removed "${removed?.name || 'speciality'}"`, 'info');
+    });
+  });
+
+  panel.querySelectorAll('.sp-edit-prods').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const specName = btn.dataset.name;
+      openModal({
+        title: `Products in ${specName}`,
+        wide: true,
+        content: `
+          <input type="search" id="sp-prod-search" class="form-control" placeholder="Search products..." style="margin-bottom:10px;" />
+          <div style="max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;" id="sp-prod-list">
+            ${products.map((p) => {
+              const checked = (p.specialities || []).includes(specName);
+              return `
+                <label class="card sp-prod-row" data-search="${esc((p.brandName + ' ' + p.composition).toLowerCase())}" style="padding:10px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;">
+                  <input type="checkbox" class="sp-prod-chk" data-pid="${esc(p.id)}" ${checked ? 'checked' : ''} />
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-size:13px;font-weight:700;">${esc(p.brandName)}</div>
+                    <div style="font-size:11px;color:var(--text-muted);">${esc(p.composition)}</div>
+                  </div>
+                </label>
+              `;
+            }).join('')}
+          </div>
+        `,
+        footer: `<button type="button" id="sp-prod-save" class="btn btn-primary btn-full">Save Speciality Products</button>`,
+        onMount: () => {
+          document.getElementById('sp-prod-search')?.addEventListener('input', (e) => {
+            const q = e.target.value.trim().toLowerCase();
+            document.querySelectorAll('.sp-prod-row').forEach((row) => {
+              row.style.display = row.dataset.search.includes(q) ? 'flex' : 'none';
+            });
+          });
+          document.getElementById('sp-prod-save')?.addEventListener('click', () => {
+            const selectedIds = new Set(
+              Array.from(document.querySelectorAll('.sp-prod-chk:checked')).map((el) => el.dataset.pid)
+            );
+            const updatedProducts = store.getState().products.map((p) => {
+              const cur = p.specialities || [];
+              if (selectedIds.has(p.id)) {
+                return cur.includes(specName) ? p : { ...p, specialities: [...cur, specName] };
+              }
+              return cur.includes(specName) ? { ...p, specialities: cur.filter((s) => s !== specName) } : p;
+            });
+            store.setState({ products: updatedProducts });
+            closeModal();
+            showToast(`Updated products for ${specName}!`, 'success');
+          });
+        }
+      });
+    });
+  });
+}
+
+/* ================================================================
+   4. ABOUT, CONTACT & PAYMENT QR PANEL
+================================================================ */
+function renderAboutPayPanel(panel, config) {
+  const c = config.company;
+  panel.innerHTML = `
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <h3 class="section-title" style="margin-bottom:10px;">Company Profile & CEO</h3>
+      <div class="form-group"><label class="form-label">Company Overview</label><textarea id="ca-overview" class="form-control" rows="4">${esc(c.overview)}</textarea></div>
+      <div class="form-group"><label class="form-label">Key Formulations / Brands (one per line)</label><textarea id="ca-brands" class="form-control" rows="3">${esc((c.keyBrands || []).join('\n'))}</textarea></div>
+      <div class="form-group"><label class="form-label">Certifications (comma-separated)</label><input id="ca-certs" class="form-control" value="${esc((c.certifications || []).join(', '))}" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label class="form-label">CEO Name</label><input id="ca-ceo-name" class="form-control" value="${esc(c.ceo.name)}" /></div>
+        <div class="form-group"><label class="form-label">CEO Title</label><input id="ca-ceo-role" class="form-control" value="${esc(c.ceo.role)}" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">CEO Quote</label><input id="ca-ceo-quote" class="form-control" value="${esc(c.ceo.quote)}" /></div>
+    </div>
+
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <h3 class="section-title" style="margin-bottom:10px;">Contact Information</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label class="form-label">Phone</label><input id="ca-phone" class="form-control" value="${esc(c.contact.phone)}" /></div>
+        <div class="form-group"><label class="form-label">Email</label><input id="ca-email" class="form-control" value="${esc(c.contact.email)}" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Website</label><input id="ca-web" class="form-control" value="${esc(c.contact.website)}" /></div>
+      <div class="form-group"><label class="form-label">Address</label><input id="ca-addr" class="form-control" value="${esc(c.contact.address)}" /></div>
+      <div class="form-group"><label class="form-label">Support Hours</label><input id="ca-hours" class="form-control" value="${esc(c.contact.supportHours || '')}" /></div>
+    </div>
+
+    <div class="card service-panel">
+      <h3 class="section-title" style="margin-bottom:10px;">B2B Payment & UPI QR</h3>
+      <div class="form-group"><label class="form-label">UPI ID (Auto-generates scannable QR)</label><input id="ca-upi" class="form-control" value="${esc(c.payment.upiId)}" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label class="form-label">Bank Name</label><input id="ca-bank" class="form-control" value="${esc(c.payment.bankName)}" /></div>
+        <div class="form-group"><label class="form-label">IFSC Code</label><input id="ca-ifsc" class="form-control" value="${esc(c.payment.ifsc)}" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Account Number</label><input id="ca-acc" class="form-control" value="${esc(c.payment.accountNo)}" /></div>
+      <div class="form-group">
+        <label class="form-label">Custom Payment QR Image (Optional overrides auto-QR)</label>
+        <input type="file" id="ca-qr-file" accept="image/*" class="form-control" />
+      </div>
+      <button type="button" id="save-about-pay" class="btn btn-primary btn-full">Save About & Payment Details</button>
+    </div>
+  `;
+
+  document.getElementById('ca-qr-file')?.addEventListener('change', async (e) => {
+    const url = await readFileAsDataUrl(e.target.files?.[0]);
+    if (url) {
+      store.updateConfigOverrides({ company: { payment: { customQrUrl: url } } });
+      showToast('Custom Payment QR uploaded!', 'success');
+    }
+  });
+
+  document.getElementById('save-about-pay')?.addEventListener('click', () => {
+    store.updateConfigOverrides({
+      company: {
+        overview: document.getElementById('ca-overview').value.trim(),
+        keyBrands: document.getElementById('ca-brands').value.split('\n').map((s) => s.trim()).filter(Boolean),
+        certifications: document.getElementById('ca-certs').value.split(',').map((s) => s.trim()).filter(Boolean),
+        ceo: {
+          name: document.getElementById('ca-ceo-name').value.trim(),
+          role: document.getElementById('ca-ceo-role').value.trim(),
+          quote: document.getElementById('ca-ceo-quote').value.trim()
+        },
+        contact: {
+          phone: document.getElementById('ca-phone').value.trim(),
+          email: document.getElementById('ca-email').value.trim(),
+          website: document.getElementById('ca-web').value.trim(),
+          address: document.getElementById('ca-addr').value.trim(),
+          supportHours: document.getElementById('ca-hours').value.trim()
+        },
+        payment: {
+          upiId: document.getElementById('ca-upi').value.trim(),
+          bankName: document.getElementById('ca-bank').value.trim(),
+          ifsc: document.getElementById('ca-ifsc').value.trim(),
+          accountNo: document.getElementById('ca-acc').value.trim()
+        }
+      }
+    });
+    showToast('Company & Payment settings saved!', 'success');
+  });
+}
+
+/* ================================================================
+   5. GITHUB & HOSTINGER DEPLOY / EXPORT PANEL
+================================================================ */
+function renderExportPanel(panel) {
+  panel.innerHTML = `
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <h3 class="section-title" style="margin-bottom:8px;">Publish Customizations to GitHub & Hostinger</h3>
+      <p style="margin:0 0 14px;font-size:13px;color:var(--text-secondary);line-height:1.5;">
+        Changes made here are saved live in your browser immediately. To make your custom brand, theme, banners, and catalog live for <strong>all users on Hostinger</strong>, download the generated <code>site-config.js</code> below and replace <code>config/site-config.js</code> in your GitHub repository.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button type="button" id="exp-site-config" class="btn btn-primary btn-full">
+          ${icon('download', 16)} Download site-config.js for GitHub
+        </button>
+        <button type="button" id="exp-json-bundle" class="btn btn-secondary btn-full">
+          ${icon('download', 16)} Export Full Backup JSON (Config + Products)
+        </button>
+        <label class="btn btn-outline btn-full" style="cursor:pointer;">
+          ${icon('upload', 16)} Import Backup JSON
+          <input type="file" id="imp-json-file" accept="application/json" style="display:none;" />
+        </label>
+        <button type="button" id="reset-all-custom" class="btn btn-danger btn-full" style="margin-top:8px;">
+          Reset All Customizations to Default
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('exp-site-config')?.addEventListener('click', () => {
+    const text = store.exportSiteConfigModuleText();
+    triggerBlobDownload(new Blob([text], { type: 'application/javascript' }), 'site-config.js');
+    showToast('Downloaded site-config.js!', 'success');
+  });
+
+  document.getElementById('exp-json-bundle')?.addEventListener('click', () => {
+    const json = JSON.stringify(store.exportConfigBundle(), null, 2);
+    triggerBlobDownload(new Blob([json], { type: 'application/json' }), 'situs-pharma-backup.json');
+    showToast('Backup JSON exported!', 'success');
+  });
+
+  document.getElementById('imp-json-file')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        store.importConfigBundle(parsed);
+        showToast('Configuration & catalog imported!', 'success');
+      } catch {
+        showToast('Invalid JSON configuration file', 'error');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById('reset-all-custom')?.addEventListener('click', () => {
+    store.resetConfigOverrides();
+    showToast('Restored default Situs Pharma settings', 'info');
+  });
+}

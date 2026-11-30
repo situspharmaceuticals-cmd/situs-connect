@@ -1,0 +1,112 @@
+:root {
+  /* Primary Corporate Brand Palette (Customizable dynamically via JS) */
+  --brand-primary: #0D47A1;
+  --brand-primary-light: #1565C0;
+  --brand-primary-dark: #082E6B;
+  --brand-gradient: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-primary-light) 100%);
+
+  /* Surfaces & Backgrounds */
+  --bg-page: #F4F6F9;
+  --bg-card: #FFFFFF;
+  --bg-muted: #F0F3F8;
+  --bg-input: #F8FAFC;
+
+  /* Accents & Semantic Colors */
+  --accent-orange: #FF5722;
+  --accent-red: #E53935;
+  --accent-green: #2E7D32;
+  --accent-green-light: #4CAF50;
+  --accent-soft-blue: color-mix(in srgb, var(--brand-primary) 12%, #FFFFFF);
+  --accent-soft-blue-hover: color-mix(in srgb, var(--brand-primary) 22%, #FFFFFF);
+
+  /* Text Hierarchy */
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --text-inverse: #FFFFFF;
+
+  /* Borders & Dividers */
+  --border-subtle: #E2E8F0;
+  --border-strong: #CBD5E1;
+
+  /* Typography & Radii (Modern iOS-inspired) */
+  --font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Roboto', 'Segoe UI', sans-serif;
+  --radius-card: 18px;
+  --radius-sm: 12px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  /* Elevation Shadows (Ultra-Soft iOS Ambient Glass) */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.03);
+  --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.04), 0 0.5px 1px rgba(15, 23, 42, 0.03);
+  --shadow-elevated: 0 24px 56px rgba(15, 23, 42, 0.14), 0 6px 16px rgba(15, 23, 42, 0.05);
+  --shadow-header: 0 10px 32px rgba(13, 71, 161, 0.14);
+  --shadow-nav: 0 -4px 24px rgba(15, 23, 42, 0.06);
+
+  /* Glass Morphism Tokens */
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.82);
+  --glass-blur: blur(24px) saturate(180%);
+  --glass-border: 1px solid rgba(255, 255, 255, 0.45);
+
+  /* Layout Dimensions */
+  --header-height: 126px;
+  --bottom-nav-height: 68px;
+  --max-content-width: 1200px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-family);
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img, svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* Custom Scrollbar for smooth desktop/tablet horizontal rows */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-primary-light);
+  outline-offset: 2px;
+}
