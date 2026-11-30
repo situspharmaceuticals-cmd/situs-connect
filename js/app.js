@@ -12,7 +12,7 @@ import { renderCustomizerScreen } from './screens/customizer.js';
 import { showToast } from './components/toast.js';
 import { startAutoSync, syncFromCloud } from './supabase-sync.js';
 
-const APP_VERSION = 'v53';
+const APP_VERSION = 'v54';
 
 function updateInteractiveBg(pattern) {
   let canvas = document.getElementById('interactive-bg-canvas');
@@ -203,7 +203,7 @@ function applyDynamicTheme(config) {
 
 function renderLoginScreen(mainEl, config) {
   const brand = config.brand.appName;
-  const adminPhone = (config.auth?.adminPhones || ['9811255430'])[0];
+  const adminPhone = (config.auth?.adminPhones || ['6360985923'])[0];
   const firstCustomer = (store.getState().customers || [])[0];
   const customerPhone = firstCustomer?.phone || '9876543210';
 

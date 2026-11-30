@@ -1080,12 +1080,12 @@ export const DEFAULT_VISITS = [
 ];
 
 export const DEFAULT_USER = {
-  name: 'Rajesh Sharma',
-  designation: 'Area Sales Manager (ASM)',
-  territory: 'North & West Pharma Zone',
+  name: 'Admin Profile',
+  designation: 'Admin',
+  territory: 'All Zones',
   division: 'Situs Pharma',
-  email: 'rajesh.sharma@situspharma.com',
-  phone: '+91 98112 55430',
-  empId: 'SP-ASM-408',
+  email: 'admin@situspharma.com',
+  phone: '+91 6360985923',
+  empId: 'ADMIN',
   avatarUrl: ''
 };

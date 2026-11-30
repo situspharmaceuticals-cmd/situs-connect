@@ -119,13 +119,17 @@ function buildInitialState() {
   };
 
   if (!saved) return baseState;
+  const savedUser = saved.user?.name === 'Rajesh Sharma'
+    ? { ...baseState.user, ...(saved.user || {}), name: DEFAULT_USER.name, phone: DEFAULT_USER.phone }
+    : { ...baseState.user, ...(saved.user || {}) };
+
   return {
     ...baseState,
     ...saved,
     productFilters: { ...baseState.productFilters, ...(saved.productFilters || {}) },
     reminderDraft: { ...baseState.reminderDraft, ...(saved.reminderDraft || {}) },
     uploadedDocs: { ...baseState.uploadedDocs, ...(saved.uploadedDocs || {}) },
-    user: { ...baseState.user, ...(saved.user || {}) }
+    user: savedUser
   };
 }
 
@@ -453,7 +457,7 @@ class AppStore {
     }
 
     const config = this.getConfig();
-    const adminPhones = (config.auth?.adminPhones || ['9811255430']).map(normalizePhone);
+    const adminPhones = (config.auth?.adminPhones || ['6360985923']).map(normalizePhone);
 
     if (adminPhones.includes(num)) {
       this.setState({

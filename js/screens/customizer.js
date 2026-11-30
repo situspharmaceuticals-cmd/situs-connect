@@ -83,7 +83,7 @@ export function renderCustomizerScreen(container, initialTab = null) {
 ================================================================ */
 function renderCustomersPanel(panel, state, config) {
   const customers = state.customers || [];
-  const adminPhones = (config.auth?.adminPhones || ['9811255430']).join(', ');
+  const adminPhones = (config.auth?.adminPhones || ['6360985923']).join(', ');
 
   panel.innerHTML = `
     <div class="card service-panel" style="margin-bottom:14px;">

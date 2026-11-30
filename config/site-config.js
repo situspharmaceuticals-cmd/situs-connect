@@ -21,7 +21,7 @@ export const DEFAULT_SITE_CONFIG = {
   },
 
   auth: {
-    adminPhones: ['9811255430'],
+    adminPhones: ['6360985923'],
     stayLoggedInForever: true
   },
 
