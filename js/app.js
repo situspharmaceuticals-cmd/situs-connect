@@ -1,4 +1,4 @@
-import { store } from './state.js?v=50';
+import { store } from './state.js';
 import { brandLogoSvg } from './icons.js';
 import { renderHeaderAndNav } from './components/header-nav.js';
 import { renderHomeScreen } from './screens/home.js';
@@ -10,9 +10,9 @@ import { renderVisualsScreen } from './screens/visuals.js';
 import { renderAboutScreen } from './screens/about.js';
 import { renderCustomizerScreen } from './screens/customizer.js';
 import { showToast } from './components/toast.js';
-import { startAutoSync, syncFromCloud } from './supabase-sync.js?v=50';
+import { startAutoSync, syncFromCloud } from './supabase-sync.js';
 
-const APP_VERSION = 'v51';
+const APP_VERSION = 'v52';
 
 function updateInteractiveBg(pattern) {
   let canvas = document.getElementById('interactive-bg-canvas');
