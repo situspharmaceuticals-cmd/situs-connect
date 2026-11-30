@@ -159,7 +159,7 @@ export async function pushAppKvToCloud(config, key, value) {
 
 let syncInFlight = false;
 
-export async function syncFromCloud(store, { onNewOrders } = {}) {
+export async function syncFromCloud(store, { onNewOrders, onStatusChange } = {}) {
   const config = store.getConfig();
   if (!isSupabaseConfigured(config) || syncInFlight) return false;
   syncInFlight = true;
@@ -187,6 +187,25 @@ export async function syncFromCloud(store, { onNewOrders } = {}) {
 
       if (JSON.stringify(mergedOrders) !== JSON.stringify(state.orders || [])) {
         patch.orders = mergedOrders;
+      }
+
+      const prevStatusMap = new Map((state.orders || []).map((o) => [o.id, o.status]));
+      const statusChanged = remoteOrders.filter(
+        (o) => prevStatusMap.has(o.id) && prevStatusMap.get(o.id) !== o.status
+      );
+      if (statusChanged.length > 0 && state.userRole === 'customer') {
+        const statusNotifs = statusChanged.map((o) => ({
+          id: `notif-status-${o.id}-${o.status}`,
+          title: `Order ${o.id} ${o.status}`,
+          body: `Your order ${o.id} is now ${o.status}.`,
+          time: 'Just now',
+          unread: true,
+          target: 'orders'
+        }));
+        patch.notifications = [...statusNotifs, ...(patch.notifications || state.notifications || [])];
+        if (typeof onStatusChange === 'function') {
+          onStatusChange(statusChanged);
+        }
       }
 
       const newlyArrived = remoteOrders.filter((o) => !prevIds.has(o.id));
@@ -261,14 +280,14 @@ export async function syncFromCloud(store, { onNewOrders } = {}) {
   }
 }
 
-export function startAutoSync(store, { onNewOrders, intervalMs = 10000 } = {}) {
+export function startAutoSync(store, { onNewOrders, onStatusChange, intervalMs = 3000 } = {}) {
   const run = () => {
     if (document.visibilityState === 'hidden') return;
-    syncFromCloud(store, { onNewOrders });
+    syncFromCloud(store, { onNewOrders, onStatusChange });
   };
 
   // Initial sync on load
-  syncFromCloud(store, { onNewOrders });
+  syncFromCloud(store, { onNewOrders, onStatusChange });
 
   window.addEventListener('online', run);
   document.addEventListener('visibilitychange', () => {

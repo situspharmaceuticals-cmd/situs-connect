@@ -1,4 +1,4 @@
-import { store } from './state.js?v=49';
+import { store } from './state.js?v=50';
 import { brandLogoSvg } from './icons.js';
 import { renderHeaderAndNav } from './components/header-nav.js';
 import { renderHomeScreen } from './screens/home.js';
@@ -10,9 +10,9 @@ import { renderVisualsScreen } from './screens/visuals.js';
 import { renderAboutScreen } from './screens/about.js';
 import { renderCustomizerScreen } from './screens/customizer.js';
 import { showToast } from './components/toast.js';
-import { startAutoSync, syncFromCloud } from './supabase-sync.js?v=49';
+import { startAutoSync, syncFromCloud } from './supabase-sync.js?v=50';
 
-const APP_VERSION = 'v49';
+const APP_VERSION = 'v50';
 
 function updateInteractiveBg(pattern) {
   let canvas = document.getElementById('interactive-bg-canvas');
@@ -374,6 +374,12 @@ startAutoSync(store, {
         ? `New order ${newOrders[0].id} from ${newOrders[0].firmName || newOrders[0].customerName || 'Customer'}`
         : `${newOrders.length} new customer orders received`;
     showToast(label, 'success');
+  },
+  onStatusChange: (changedOrders) => {
+    const latest = changedOrders[0];
+    if (latest) {
+      showToast(`Order ${latest.id} is now ${latest.status}`, 'info');
+    }
   }
 });
 

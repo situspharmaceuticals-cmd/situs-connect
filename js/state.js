@@ -1,4 +1,4 @@
-import { DEFAULT_SITE_CONFIG } from '../config/site-config.js?v=49';
+import { DEFAULT_SITE_CONFIG } from '../config/site-config.js?v=50';
 import {
   DEFAULT_PRODUCTS,
   DEFAULT_DOCTORS,
@@ -13,7 +13,7 @@ import {
   pushCustomerToCloud,
   deleteCustomerFromCloud,
   pushAppKvToCloud
-} from './supabase-sync.js?v=49';
+} from './supabase-sync.js?v=50';
 
 const STORAGE_KEY = 'situs_pharma_app_state_v2';
 
@@ -384,9 +384,12 @@ class AppStore {
   }
 
   advanceOrderStatus(orderId, nextStatus) {
-    const orders = this.state.orders.map((o) =>
-      o.id === orderId ? { ...o, status: nextStatus } : o
-    );
+    let updatedOrder = null;
+    const orders = this.state.orders.map((o) => {
+      if (o.id !== orderId) return o;
+      updatedOrder = { ...o, status: nextStatus };
+      return updatedOrder;
+    });
     const notif = {
       id: `notif-${Date.now()}`,
       title: `Order ${orderId} ${nextStatus}`,
@@ -396,9 +399,11 @@ class AppStore {
       target: 'orders'
     };
     this.setState({ orders, notifications: [notif, ...this.state.notifications] });
-    patchOrderStatusInCloud(this.getConfig(), orderId, nextStatus).catch((err) =>
-      console.warn('Order status cloud sync failed:', err)
-    );
+    if (updatedOrder) {
+      pushOrderToCloud(this.getConfig(), updatedOrder).catch((err) =>
+        console.warn('Order status cloud sync failed:', err)
+      );
+    }
   }
 
   impersonateCustomer(customerId) {
