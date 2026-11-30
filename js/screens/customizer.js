@@ -701,9 +701,13 @@ function openProductEditorModal(existingProd) {
         </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
-        <div class="form-group"><label class="form-label">MRP</label><input type="number" id="pe-mrp" class="form-control" value="${p.mrp}" /></div>
-        <div class="form-group"><label class="form-label">PTR</label><input type="number" id="pe-ptr" class="form-control" value="${p.ptr}" /></div>
-        <div class="form-group"><label class="form-label">GST %</label><input type="number" id="pe-gst" class="form-control" value="${p.gst}" /></div>
+        <div class="form-group"><label class="form-label">MRP</label><input type="number" step="0.01" id="pe-mrp" class="form-control" value="${p.mrp}" /></div>
+        <div class="form-group"><label class="form-label">PTR (5% GST, 20% Margin)</label><input type="number" step="0.01" id="pe-ptr" class="form-control" value="${p.ptr}" /></div>
+        <div class="form-group"><label class="form-label">GST %</label><input type="number" id="pe-gst" class="form-control" value="${p.gst ?? 5}" /></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label class="form-label">Scheme</label><input id="pe-scheme" class="form-control" value="${esc(p.scheme || '10+10')}" placeholder="e.g. 10+10" /></div>
+        <div class="form-group"><label class="form-label">Net Rate (${esc(config.brand.currency || '₹')})</label><input type="number" step="0.01" id="pe-netrate" class="form-control" value="${p.netRate ?? ''}" /></div>
       </div>
       <div class="form-group">
         <label class="form-label">Speciality</label>
@@ -732,6 +736,19 @@ function openProductEditorModal(existingProd) {
         uploadedImg = await readFileAsDataUrl(e.target.files?.[0]);
       });
 
+      const mrpInput = document.getElementById('pe-mrp');
+      const ptrInput = document.getElementById('pe-ptr');
+      const gstInput = document.getElementById('pe-gst');
+      const recalcPtr = () => {
+        const m = Number(mrpInput?.value || 0);
+        const g = Number(gstInput?.value ?? 5);
+        if (ptrInput && m > 0) {
+          ptrInput.value = Math.round(((m * 0.8) / (1 + g / 100)) * 100) / 100;
+        }
+      };
+      mrpInput?.addEventListener('input', recalcPtr);
+      gstInput?.addEventListener('input', recalcPtr);
+
       document.getElementById('pe-save')?.addEventListener('click', () => {
         const brandName = document.getElementById('pe-name').value.trim();
         const composition = document.getElementById('pe-comp').value.trim();
@@ -739,6 +756,10 @@ function openProductEditorModal(existingProd) {
           showToast('Brand Name and Composition are required', 'error');
           return;
         }
+        const mrpVal = Number(document.getElementById('pe-mrp').value || 100);
+        const gstVal = Number(document.getElementById('pe-gst').value || 5);
+        const ptrVal = Number(document.getElementById('pe-ptr').value || Math.round(((mrpVal * 0.8) / (1 + gstVal / 100)) * 100) / 100);
+        const netRateVal = Number(document.getElementById('pe-netrate').value || Math.round(ptrVal * 0.55 * 100) / 100);
         const prodObj = {
           ...p,
           id: isEdit ? p.id : `sp-${Date.now()}`,
@@ -748,9 +769,11 @@ function openProductEditorModal(existingProd) {
           form: document.getElementById('pe-form').value,
           division: document.getElementById('pe-div').value,
           specialities: [document.getElementById('pe-spec').value],
-          mrp: Number(document.getElementById('pe-mrp').value || 100),
-          ptr: Number(document.getElementById('pe-ptr').value || 70),
-          gst: Number(document.getElementById('pe-gst').value || 12),
+          mrp: mrpVal,
+          ptr: ptrVal,
+          gst: gstVal,
+          scheme: document.getElementById('pe-scheme').value.trim() || '10+10',
+          netRate: netRateVal,
           isNew: document.getElementById('pe-new').checked,
           isUpcoming: document.getElementById('pe-up').checked,
           indications: document.getElementById('pe-ind').value.trim(),

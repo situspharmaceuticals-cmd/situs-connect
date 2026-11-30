@@ -29,6 +29,7 @@ export function renderProductsScreen(container) {
   }
 
   const isCustomer = state.userRole === 'customer';
+  const adminPriceMode = state.adminPriceMode || 'ptr';
   const banners = config.heroBanners || [];
   const customerBannerHtml = isCustomer && config.showCustomerBanners === true && banners.length > 0 ? `
     <div class="hero-slider-wrap" style="margin-bottom:16px;">
@@ -77,6 +78,14 @@ export function renderProductsScreen(container) {
       <button type="button" class="status-tab-pill ${filters.tag === 'saved' ? 'active' : ''}" data-tag="saved">Saved (${state.savedProductIds.length})</button>
     </div>
 
+    ${!isCustomer ? `
+      <div class="order-status-tabs no-scrollbar" style="margin-bottom:12px;">
+        <button type="button" class="status-tab-pill ${adminPriceMode === 'ptr' ? 'active' : ''}" data-admin-price-mode="ptr">PTR</button>
+        <button type="button" class="status-tab-pill ${adminPriceMode === 'ptr_scheme' ? 'active' : ''}" data-admin-price-mode="ptr_scheme">PTR + Scheme</button>
+        <button type="button" class="status-tab-pill ${adminPriceMode === 'net_rate' ? 'active' : ''}" data-admin-price-mode="net_rate">Net Rate</button>
+      </div>
+    ` : ''}
+
     ${activeChips.length > 0 ? `
       <div class="active-filters-bar no-scrollbar">
         ${activeChips.map((ch) => `
@@ -111,6 +120,10 @@ export function renderProductsScreen(container) {
 
   container.querySelectorAll('[data-tag]').forEach((btn) => {
     btn.addEventListener('click', () => store.setFilters({ tag: btn.dataset.tag }));
+  });
+
+  container.querySelectorAll('[data-admin-price-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => store.setState({ adminPriceMode: btn.dataset.adminPriceMode }));
   });
 
   container.querySelectorAll('[data-remove-type]').forEach((btn) => {

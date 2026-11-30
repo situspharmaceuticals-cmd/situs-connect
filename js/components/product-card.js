@@ -18,15 +18,17 @@ export function renderProductCardHtml(product, { state, config }) {
   const cur = config.brand.currency || '₹';
   const isCustomer = state.userRole === 'customer';
   const custType = state.customerType || 'presentation';
-  const ptrPrice = product.ptr || Math.round(product.mrp * 0.7);
-  const netPrice = product.netRate || Math.round(ptrPrice * 0.85);
-  const schemes = ['10+2', '10+10', '10+12', '10+1', '5+1'];
-  const schemeSeed = String(product.id || product.brandName || 'sp').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-  const schemeLabel = product.scheme || schemes[schemeSeed % schemes.length];
+  const adminPriceMode = state.adminPriceMode || 'ptr';
+  const ptrPrice = Number(product.ptr || Math.round(((Number(product.mrp || 0) * 0.8) / 1.05) * 100) / 100);
+  const netPrice = Number(product.netRate || Math.round(ptrPrice * 0.55 * 100) / 100);
+  const schemeLabel = product.scheme || '10+10';
 
   let priceLabel = 'MRP';
   let priceValue = `${cur}${product.mrp}`;
   let schemeBadgeHtml = '';
+  let adminRightLabel = 'PTR';
+  let adminRightValue = `${cur}${ptrPrice}`;
+
   if (isCustomer) {
     if (custType === 'net_rate') {
       priceLabel = 'Net Rate';
@@ -38,6 +40,17 @@ export function renderProductCardHtml(product, { state, config }) {
     } else {
       priceLabel = 'PTR';
       priceValue = `${cur}${ptrPrice}`;
+    }
+  } else {
+    if (adminPriceMode === 'net_rate') {
+      adminRightLabel = 'Net Rate';
+      adminRightValue = `${cur}${netPrice}`;
+    } else if (adminPriceMode === 'ptr_scheme') {
+      adminRightLabel = `PTR (${schemeLabel})`;
+      adminRightValue = `${cur}${ptrPrice}`;
+    } else {
+      adminRightLabel = 'PTR';
+      adminRightValue = `${cur}${ptrPrice}`;
     }
   }
 
@@ -61,12 +74,25 @@ export function renderProductCardHtml(product, { state, config }) {
         </div>
       </div>
 
-      <div class="product-footer">
-        <div class="product-mrp-wrap">
-          <span class="product-mrp-label">${esc(priceLabel)}</span>
-          <span class="product-mrp">${esc(priceValue)}</span>
-        </div>
-        <button type="button" class="btn-add-soft" data-add-prod="${esc(product.id)}">+ Add</button>
+      <div class="product-footer" style="${isCustomer ? '' : 'flex-direction:column;align-items:stretch;gap:7px;'}">
+        ${isCustomer ? `
+          <div class="product-mrp-wrap">
+            <span class="product-mrp-label">${esc(priceLabel)}</span>
+            <span class="product-mrp">${esc(priceValue)}</span>
+          </div>
+        ` : `
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:6px;width:100%;">
+            <div class="product-mrp-wrap">
+              <span class="product-mrp-label">MRP</span>
+              <span class="product-mrp">${esc(cur + product.mrp)}</span>
+            </div>
+            <div class="product-mrp-wrap" style="text-align:right;align-items:flex-end;">
+              <span class="product-mrp-label">${esc(adminRightLabel)}</span>
+              <span class="product-mrp" style="color:var(--brand-primary);">${esc(adminRightValue)}</span>
+            </div>
+          </div>
+        `}
+        <button type="button" class="btn-add-soft" data-add-prod="${esc(product.id)}" style="${isCustomer ? '' : 'width:100%;'}">+ Add</button>
       </div>
     </article>
   `;

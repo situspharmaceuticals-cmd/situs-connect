@@ -22,6 +22,35 @@ export function normalizePhone(raw = '') {
   return digits.length > 10 ? digits.slice(-10) : digits;
 }
 
+export function calcPtrFromMrp(mrp, gst = 5) {
+  const m = Number(mrp || 0);
+  const g = Number(gst ?? 5);
+  return Math.round(((m * 0.8) / (1 + g / 100)) * 100) / 100;
+}
+
+function seededNetRate(p, ptr) {
+  if (p.netRate !== undefined && p.netRate !== null && p.netRate !== '') {
+    return Number(p.netRate);
+  }
+  const seed = String(p.id || p.brandName || 'sp')
+    .split('')
+    .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const ratio = 0.48 + ((seed % 15) / 100); // 48% to 62% of PTR
+  return Math.round(ptr * ratio * 100) / 100;
+}
+
+export function normalizeProductPricing(p) {
+  const gst = 5;
+  const ptr = calcPtrFromMrp(p.mrp, gst);
+  return {
+    ...p,
+    gst,
+    ptr,
+    scheme: p.scheme || '10+10',
+    netRate: seededNetRate(p, ptr)
+  };
+}
+
 function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
@@ -58,7 +87,8 @@ function buildInitialState() {
     activeTab: 'home',
     activeSubScreen: null,
     configOverrides: {},
-    products: deepClone(DEFAULT_PRODUCTS),
+    adminPriceMode: 'ptr', // 'ptr' | 'ptr_scheme' | 'net_rate'
+    products: deepClone(DEFAULT_PRODUCTS).map(normalizeProductPricing),
     customers: deepClone(DEFAULT_CUSTOMERS),
     doctors: deepClone(DEFAULT_DOCTORS),
     orders: deepClone(DEFAULT_ORDERS),
@@ -126,6 +156,7 @@ function buildInitialState() {
   return {
     ...baseState,
     ...saved,
+    products: Array.isArray(saved.products) ? saved.products.map(normalizeProductPricing) : baseState.products,
     productFilters: { ...baseState.productFilters, ...(saved.productFilters || {}) },
     reminderDraft: { ...baseState.reminderDraft, ...(saved.reminderDraft || {}) },
     uploadedDocs: { ...baseState.uploadedDocs, ...(saved.uploadedDocs || {}) },
@@ -190,7 +221,11 @@ class AppStore {
 
   setStateFromCloud(patch) {
     if (!patch || typeof patch !== 'object') return;
-    this.state = { ...this.state, ...patch };
+    const normalizedPatch = { ...patch };
+    if (Array.isArray(normalizedPatch.products)) {
+      normalizedPatch.products = normalizedPatch.products.map(normalizeProductPricing);
+    }
+    this.state = { ...this.state, ...normalizedPatch };
     this.notify();
   }
 
