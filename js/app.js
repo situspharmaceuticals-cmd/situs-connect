@@ -12,6 +12,8 @@ import { renderCustomizerScreen } from './screens/customizer.js';
 import { showToast } from './components/toast.js';
 import { startAutoSync, syncFromCloud } from './supabase-sync.js';
 
+const APP_VERSION = 'v48';
+
 function updateInteractiveBg(pattern) {
   let canvas = document.getElementById('interactive-bg-canvas');
   window.__bgPatternType = pattern || '';
@@ -255,6 +257,9 @@ function renderLoginScreen(mainEl, config) {
               <span style="font-size:10.5px;opacity:0.75;">${customerPhone}</span>
             </button>
           </div>
+        </div>
+        <div style="margin-top:14px;text-align:center;font-size:11px;color:var(--text-muted);font-weight:600;opacity:0.75;">
+          ${APP_VERSION} • Cloud Sync Active
         </div>
       </div>
     </div>
