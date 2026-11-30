@@ -108,8 +108,9 @@ export function renderOrdersScreen(container, subScreen = null) {
 
               <div style="background:#F8FAFC;border-radius:10px;padding:9px 11px;font-size:12.5px;color:var(--text-secondary);margin-bottom:10px;">
                 ${o.items.map((it) => `
-                  <div style="display:flex;justify-content:space-between;padding:2px 0;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 0;gap:6px;">
                     <span>${esc(it.brandName)} × ${it.qty} ${esc(it.unitType)}</span>
+                    ${it.scheme ? `<span class="badge badge-new" style="font-size:10px;font-weight:800;">Scheme ${esc(it.scheme)} × ${it.schemeCount || it.qty}</span>` : ''}
                   </div>
                 `).join('')}
                 ${o.deliveryDate ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border-subtle);font-size:11.5px;color:var(--brand-primary);font-weight:600;">Scheduled: ${esc(o.deliveryDate)}</div>` : ''}

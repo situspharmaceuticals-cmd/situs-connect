@@ -69,10 +69,11 @@ export function openQuantityModal(productId) {
   if (!prod) return;
 
   const isCustomer = state.userRole === 'customer';
+  const isSchemeMode = isCustomer ? state.customerType === 'scheme' : state.adminPriceMode === 'ptr_scheme';
+  const schemeLabel = prod.scheme || '10+10';
   const packUnit = getPackUnitLabel(prod);
   let unitType = packUnit;
   let qty = 1;
-  const cur = config.brand.currency || '₹';
 
   openModal({
     title: 'Add to Order Cart',
@@ -84,6 +85,7 @@ export function openQuantityModal(productId) {
           <div style="font-size:12px;color:var(--text-secondary);margin:2px 0 4px;">${esc(prod.composition)}</div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <span style="font-size:11.5px;font-weight:600;color:var(--text-muted);">${esc(prod.packing)}</span>
+            ${isSchemeMode ? `<span class="badge badge-new" style="font-size:11px;font-weight:800;padding:2px 8px;">Scheme ${esc(schemeLabel)}</span>` : ''}
           </div>
         </div>
       </div>
@@ -91,15 +93,15 @@ export function openQuantityModal(productId) {
       <div class="form-group">
         <label class="form-label">Select Unit Type</label>
         <div class="segmented-toggle" id="qty-unit-toggle">
-          <button type="button" class="segmented-btn active" data-unit="${packUnit}">${isCustomer ? packUnit : `${packUnit} (${cur}${store.getUnitPrice(prod, packUnit).toFixed(2)} PTR)`}</button>
-          <button type="button" class="segmented-btn" data-unit="Piece">${isCustomer ? 'Piece' : `Piece (${cur}${store.getUnitPrice(prod, 'Piece').toFixed(2)} PTR)`}</button>
+          <button type="button" class="segmented-btn active" data-unit="${packUnit}">${packUnit}</button>
+          <button type="button" class="segmented-btn" data-unit="Piece">Piece</button>
         </div>
       </div>
 
       <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);margin-bottom:14px;">
         <div>
-          <div style="font-size:13px;font-weight:700;color:var(--text-primary);">Quantity</div>
-          <div style="font-size:11.5px;color:var(--text-muted);" id="qty-unit-meta">${isCustomer ? `${prod.piecesPerBox || 10} pcs/box` : `MRP ${cur}${prod.mrp} • ${prod.piecesPerBox || 10} pcs/box`}</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text-primary);">${isSchemeMode ? 'No. of Schemes' : 'Quantity'}</div>
+          <div style="font-size:11.5px;color:var(--text-muted);" id="qty-unit-meta">${isSchemeMode ? `Scheme ${esc(schemeLabel)} • ${prod.piecesPerBox || 10} pcs/box` : `${prod.piecesPerBox || 10} pcs/box`}</div>
         </div>
         <div class="qty-stepper">
           <button type="button" id="qty-dec" aria-label="Decrease">−</button>
@@ -107,16 +109,6 @@ export function openQuantityModal(productId) {
           <button type="button" id="qty-inc" aria-label="Increase">+</button>
         </div>
       </div>
-
-      ${isCustomer ? '' : `
-      <div style="display:flex;justify-content:space-between;align-items:center;background:#EFF6FF;padding:12px 14px;border-radius:12px;">
-        <div>
-          <div style="font-size:11.5px;color:var(--text-secondary);">Estimated Subtotal (incl. ${prod.gst}% GST)</div>
-          <div style="font-size:11px;color:var(--text-muted);" id="qty-gst-break">Base: ${cur}0.00 + GST: ${cur}0.00</div>
-        </div>
-        <div style="font-size:20px;font-weight:800;color:var(--brand-primary);" id="qty-subtotal">${cur}0.00</div>
-      </div>
-      `}
     `,
     footer: `
       <button type="button" class="btn btn-primary btn-full" id="confirm-add-cart-btn">
@@ -125,49 +117,38 @@ export function openQuantityModal(productId) {
     `,
     onMount: () => {
       const valInput = document.getElementById('qty-val');
-      const subEl = document.getElementById('qty-subtotal');
-      const breakEl = document.getElementById('qty-gst-break');
-
-      const refreshTotals = () => {
-        const unitPrice = store.getUnitPrice(prod, unitType);
-        const base = unitPrice * qty;
-        const gstAmt = base * ((prod.gst || 12) / 100);
-        const total = isCustomer ? base : base + gstAmt;
-        subEl.textContent = `${cur}${total.toFixed(2)}`;
-        if (breakEl) breakEl.textContent = `Base: ${cur}${base.toFixed(2)} + GST: ${cur}${gstAmt.toFixed(2)}`;
-      };
 
       document.querySelectorAll('#qty-unit-toggle .segmented-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('#qty-unit-toggle .segmented-btn').forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
           unitType = btn.dataset.unit;
-          refreshTotals();
         });
       });
 
       document.getElementById('qty-dec')?.addEventListener('click', () => {
         qty = Math.max(1, qty - 1);
         valInput.value = qty;
-        refreshTotals();
       });
       document.getElementById('qty-inc')?.addEventListener('click', () => {
         qty = Math.min(9999, qty + 1);
         valInput.value = qty;
-        refreshTotals();
       });
       valInput?.addEventListener('input', () => {
         qty = Math.max(1, parseInt(valInput.value || '1', 10));
-        refreshTotals();
       });
 
       document.getElementById('confirm-add-cart-btn')?.addEventListener('click', () => {
-        store.addToCart(prod.id, unitType, qty);
+        const extra = isSchemeMode ? { scheme: schemeLabel, schemeCount: qty } : {};
+        store.addToCart(prod.id, unitType, qty, extra);
         closeModal();
-        showToast(`Added ${qty} ${unitType}(s) of ${prod.brandName} to cart`, 'success');
+        showToast(
+          isSchemeMode
+            ? `Added ${qty} scheme(s) (${schemeLabel}) of ${prod.brandName} to cart`
+            : `Added ${qty} ${unitType}(s) of ${prod.brandName} to cart`,
+          'success'
+        );
       });
-
-      refreshTotals();
     }
   });
 }
@@ -458,6 +439,7 @@ export function openCartModal() {
     const config = store.getConfig();
     const cur = config.brand.currency || '₹';
     const isCustomer = state.userRole === 'customer';
+    const isSchemeMode = isCustomer ? state.customerType === 'scheme' : state.adminPriceMode === 'ptr_scheme';
 
     if (state.cart.length === 0) {
       openModal({
@@ -480,18 +462,11 @@ export function openCartModal() {
       return;
     }
 
-    let subTotal = 0;
-    let gstTotal = 0;
-
     const rowsHtml = state.cart
       .map((entry, idx) => {
         const p = state.products.find((pr) => pr.id === entry.productId);
         if (!p) return '';
-        const unitPrice = store.getUnitPrice(p, entry.unitType);
-        const lineBase = unitPrice * entry.qty;
-        const lineGst = lineBase * ((p.gst || 12) / 100);
-        subTotal += lineBase;
-        gstTotal += lineGst;
+        const itemScheme = entry.scheme || (isSchemeMode ? (p.scheme || '10+10') : '');
 
         return `
           <div style="display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--border-subtle);border-radius:14px;margin-bottom:10px;background:#FFFFFF;">
@@ -499,9 +474,9 @@ export function openCartModal() {
             <div style="flex:1;min-width:0;">
               <div style="font-size:14px;font-weight:700;">${esc(p.brandName)}</div>
               <div style="font-size:11.5px;color:var(--text-muted);">${esc(p.packing)}</div>
-              <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;">
                 <button type="button" class="badge badge-gst cart-unit-btn" data-idx="${idx}" title="Switch Box/Piece" style="cursor:pointer;">Unit: ${esc(entry.unitType)} ⇄</button>
-                ${isCustomer ? '' : `<span style="font-size:12.5px;font-weight:700;color:var(--brand-primary);">${cur}${lineBase.toFixed(2)}</span>`}
+                ${itemScheme ? `<span class="badge badge-new" style="font-size:10.5px;font-weight:800;">Scheme ${esc(itemScheme)} × ${entry.qty}</span>` : ''}
               </div>
             </div>
             <div class="qty-stepper">
@@ -513,8 +488,6 @@ export function openCartModal() {
         `;
       })
       .join('');
-
-    const grandTotal = isCustomer ? subTotal : subTotal + gstTotal;
 
     openModal({
       title: `Shopping Cart (${store.getCartItemCount()} items)`,
@@ -536,23 +509,10 @@ export function openCartModal() {
           <label class="form-label" for="cart-order-note">Order Instructions</label>
           <textarea id="cart-order-note" class="form-control" rows="2" placeholder="Add a note for this order (optional)">${esc(state.cartNote || '')}</textarea>
         </div>
-        ${isCustomer ? '' : `
-        <div style="background:#F8FAFC;border:1px solid var(--border-subtle);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;">
-          <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-secondary);">
-            <span>Subtotal (PTR)</span><strong>${cur}${subTotal.toFixed(2)}</strong>
-          </div>
-          <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-secondary);">
-            <span>Applicable GST</span><strong>${cur}${gstTotal.toFixed(2)}</strong>
-          </div>
-          <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:800;color:var(--brand-primary);border-top:1px dashed var(--border-strong);padding-top:8px;">
-            <span>Estimated Total</span><span>${cur}${grandTotal.toFixed(2)}</span>
-          </div>
-        </div>
-        `}
       `,
       footer: `
         <button type="button" class="btn btn-primary btn-full" id="cart-checkout-btn">
-          ${isCustomer ? 'PLACE ORDER' : `CHECKOUT • ${cur}${grandTotal.toFixed(2)}`}
+          PLACE ORDER
         </button>
       `,
       onMount: () => {

@@ -287,15 +287,23 @@ class AppStore {
   }
 
   /* ---- Cart & Checkout Actions ---- */
-  addToCart(productId, unitType = 'Box', qty = 1) {
+  addToCart(productId, unitType = 'Box', qty = 1, extra = {}) {
     const cart = [...this.state.cart];
     const existingIdx = cart.findIndex(
       (item) => item.productId === productId && item.unitType === unitType
     );
     if (existingIdx >= 0) {
-      cart[existingIdx] = { ...cart[existingIdx], qty: cart[existingIdx].qty + qty };
+      const nextSchemeCount = extra.schemeCount
+        ? Number(cart[existingIdx].schemeCount || 0) + Number(extra.schemeCount)
+        : cart[existingIdx].schemeCount;
+      cart[existingIdx] = {
+        ...cart[existingIdx],
+        qty: cart[existingIdx].qty + qty,
+        ...(extra.scheme ? { scheme: extra.scheme } : {}),
+        ...(nextSchemeCount ? { schemeCount: nextSchemeCount } : {})
+      };
     } else {
-      cart.push({ productId, unitType, qty });
+      cart.push({ productId, unitType, qty, ...extra });
     }
     this.setState({ cart });
   }
@@ -354,8 +362,10 @@ class AppStore {
           packing: prod.packing,
           unitType: entry.unitType,
           qty: entry.qty,
+          ...(entry.scheme ? { scheme: entry.scheme } : {}),
+          ...(entry.schemeCount ? { schemeCount: entry.schemeCount } : {}),
           unitPrice: this.getUnitPrice(prod, entry.unitType),
-          gst: prod.gst ?? 12
+          gst: prod.gst ?? 5
         };
       })
       .filter(Boolean);
