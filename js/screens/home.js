@@ -113,6 +113,13 @@ export function renderHomeScreen(container) {
               <div style="font-size:10.5px;color:var(--text-muted);">${newProducts.length} items</div>
             </div>
           </button>
+          <button type="button" class="card" id="home-quick-visuals" style="grid-column:span 2;padding:11px 12px;display:flex;align-items:center;gap:10px;text-align:left;">
+            <span style="width:34px;height:34px;border-radius:10px;background:#EDE9FE;color:#7C3AED;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${icon('presentation', 18)}</span>
+            <div>
+              <div style="font-size:13px;font-weight:700;">Visuals</div>
+              <div style="font-size:10.5px;color:var(--text-muted);">Visual Aid Detailing</div>
+            </div>
+          </button>
         </div>
       </section>
     </div>
@@ -120,6 +127,10 @@ export function renderHomeScreen(container) {
 
   // Bind Product Cards
   bindProductCardEvents(container);
+
+  document.getElementById('home-quick-visuals')?.addEventListener('click', () => {
+    store.navigate('visuals');
+  });
 
   // Hero Slider Logic (Auto-play + Dots + Arrows + Swipe Sync)
   const track = document.getElementById('hero-slider-track');

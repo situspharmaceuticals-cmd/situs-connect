@@ -115,9 +115,9 @@ export function renderHeaderAndNav() {
     </div>
   `;
 
-  // Bottom Navigation (Admin: Home, Products, Orders, Cart, Visuals; Customer: Products, Cart, Orders)
+  // Bottom Navigation (Admin: Home, Products, Orders, Cart; Customer: Products, Cart, Orders)
   const allNavTabs = (config.navigation || []).filter(
-    (t) => t.visible !== false && t.id !== 'about' && t.id !== 'speciality'
+    (t) => t.visible !== false && t.id !== 'about' && t.id !== 'speciality' && t.id !== 'visuals'
   );
   const cartTab = { id: 'cart', label: cartCount > 0 ? `Cart (${cartCount})` : 'Cart', icon: 'cart', isCart: true };
   let adminNavTabs = allNavTabs.filter((t) => t.id !== 'cart');
