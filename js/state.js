@@ -1,4 +1,4 @@
-import { DEFAULT_SITE_CONFIG } from '../config/site-config.js';
+import { DEFAULT_SITE_CONFIG } from '../config/site-config.js?v=49';
 import {
   DEFAULT_PRODUCTS,
   DEFAULT_DOCTORS,
@@ -13,7 +13,7 @@ import {
   pushCustomerToCloud,
   deleteCustomerFromCloud,
   pushAppKvToCloud
-} from './supabase-sync.js';
+} from './supabase-sync.js?v=49';
 
 const STORAGE_KEY = 'situs_pharma_app_state_v2';
 
