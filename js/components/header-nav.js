@@ -115,17 +115,25 @@ export function renderHeaderAndNav() {
     </div>
   `;
 
-  // Bottom Navigation (4 Tabs for Admin, 3 focused tabs for Customer: Products, Cart, Orders)
+  // Bottom Navigation (Admin: Home, Products, Orders, Cart, Visuals; Customer: Products, Cart, Orders)
   const allNavTabs = (config.navigation || []).filter(
     (t) => t.visible !== false && t.id !== 'about' && t.id !== 'speciality'
   );
+  const cartTab = { id: 'cart', label: cartCount > 0 ? `Cart (${cartCount})` : 'Cart', icon: 'cart', isCart: true };
+  let adminNavTabs = allNavTabs.filter((t) => t.id !== 'cart');
+  const ordersIdx = adminNavTabs.findIndex((t) => t.id === 'orders');
+  if (ordersIdx >= 0) {
+    adminNavTabs.splice(ordersIdx + 1, 0, cartTab);
+  } else {
+    adminNavTabs.push(cartTab);
+  }
   const navTabs = state.userRole === 'customer'
     ? [
         { id: 'products', label: 'Products', icon: 'box' },
-        { id: 'cart', label: cartCount > 0 ? `Cart (${cartCount})` : 'Cart', icon: 'cart', isCart: true },
+        cartTab,
         { id: 'orders', label: 'Orders', icon: 'document' }
       ]
-    : allNavTabs;
+    : adminNavTabs;
   navEl.style.gridTemplateColumns = `repeat(${navTabs.length}, 1fr)`;
   navEl.innerHTML = navTabs
     .map((tab) => {
