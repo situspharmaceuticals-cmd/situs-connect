@@ -23,35 +23,27 @@ function readFileAsDataUrl(file) {
   });
 }
 
-let activeCustTab = 'customers';
+let activeCustTab = 'catalog';
 
 export function renderCustomizerScreen(container, initialTab = null) {
   if (initialTab) activeCustTab = initialTab;
   const state = store.getState();
   const config = store.getConfig();
 
-  const tabs = [
-    { id: 'customers', label: 'Customers' },
-    { id: 'brand', label: 'Brand & Theme' },
-    { id: 'home', label: 'Banners & Nav' },
-    { id: 'catalog', label: 'Products & Lists' },
-    { id: 'specialities', label: 'Specialities' },
-    { id: 'about', label: 'About & Payment' },
-    { id: 'export', label: 'GitHub & Hostinger' }
-  ];
+  const titles = {
+    customers: 'Customers',
+    brand: 'Brand & Theme',
+    home: 'Banners',
+    catalog: 'Products & Specialities',
+    specialities: 'Specialities',
+    about: 'About & Payment',
+    export: 'GitHub & Hostinger'
+  };
 
   container.innerHTML = `
     <div class="subscreen-bar">
       <button type="button" class="subscreen-back-btn" id="cust-back-btn">${icon('back', 16)} Back</button>
-      <h2 class="subscreen-title">Admin Studio & Customizer</h2>
-    </div>
-
-    <div class="customizer-tabs no-scrollbar">
-      ${tabs.map((t) => `
-        <button type="button" class="status-tab-pill ${activeCustTab === t.id ? 'active' : ''}" data-cust-tab="${t.id}">
-          ${esc(t.label)}
-        </button>
-      `).join('')}
+      <h2 class="subscreen-title">${esc(titles[activeCustTab] || 'Products')}</h2>
     </div>
 
     <div id="cust-panel-host"></div>
@@ -59,13 +51,6 @@ export function renderCustomizerScreen(container, initialTab = null) {
 
   document.getElementById('cust-back-btn')?.addEventListener('click', () => {
     store.navigate('home', null);
-  });
-
-  container.querySelectorAll('[data-cust-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeCustTab = btn.dataset.custTab;
-      renderCustomizerScreen(container);
-    });
   });
 
   const panel = document.getElementById('cust-panel-host');
@@ -395,34 +380,6 @@ function renderBrandThemePanel(panel, config) {
 ================================================================ */
 function renderHomeNavPanel(panel, config) {
   panel.innerHTML = `
-    <!-- Bottom Tabs Visibility & Labels -->
-    <div class="card service-panel" style="margin-bottom:14px;">
-      <h3 class="section-title" style="margin-bottom:10px;">Bottom Navigation Labels</h3>
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        ${config.navigation.map((n, i) => `
-          <div style="display:flex;align-items:center;gap:10px;">
-            <input type="text" class="form-control nav-label-input" data-idx="${i}" value="${esc(n.label)}" />
-            <button type="button" class="toggle-switch ${n.visible !== false ? 'on' : ''} nav-vis-toggle" data-idx="${i}" aria-label="Toggle ${esc(n.label)}"></button>
-          </div>
-        `).join('')}
-      </div>
-      <button type="button" id="save-nav-btn" class="btn btn-primary btn-sm" style="margin-top:12px;">Save Navigation</button>
-    </div>
-
-    <!-- Home Services Labels & Toggles -->
-    <div class="card service-panel" style="margin-bottom:14px;">
-      <h3 class="section-title" style="margin-bottom:10px;">Home Services Tiles</h3>
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        ${config.services.map((s, i) => `
-          <div style="display:flex;align-items:center;gap:10px;">
-            <input type="text" class="form-control svc-label-input" data-idx="${i}" value="${esc(s.label)}" />
-            <button type="button" class="toggle-switch ${s.enabled !== false ? 'on' : ''} svc-en-toggle" data-idx="${i}" aria-label="Toggle ${esc(s.label)}"></button>
-          </div>
-        `).join('')}
-      </div>
-      <button type="button" id="save-svc-btn" class="btn btn-primary btn-sm" style="margin-top:12px;">Save Services</button>
-    </div>
-
     <!-- Hero Banners Manager -->
     <div class="card service-panel">
       <div class="section-header">
@@ -456,30 +413,6 @@ function renderHomeNavPanel(panel, config) {
       </div>
     </div>
   `;
-
-  panel.querySelectorAll('.nav-vis-toggle, .svc-en-toggle').forEach((tgl) => {
-    tgl.addEventListener('click', () => tgl.classList.toggle('on'));
-  });
-
-  document.getElementById('save-nav-btn')?.addEventListener('click', () => {
-    const nextNav = config.navigation.map((n, i) => ({
-      ...n,
-      label: panel.querySelector(`.nav-label-input[data-idx="${i}"]`)?.value.trim() || n.label,
-      visible: panel.querySelector(`.nav-vis-toggle[data-idx="${i}"]`)?.classList.contains('on')
-    }));
-    store.updateConfigOverrides({ navigation: nextNav });
-    showToast('Navigation tabs updated!', 'success');
-  });
-
-  document.getElementById('save-svc-btn')?.addEventListener('click', () => {
-    const nextSvc = config.services.map((s, i) => ({
-      ...s,
-      label: panel.querySelector(`.svc-label-input[data-idx="${i}"]`)?.value.trim() || s.label,
-      enabled: panel.querySelector(`.svc-en-toggle[data-idx="${i}"]`)?.classList.contains('on')
-    }));
-    store.updateConfigOverrides({ services: nextSvc });
-    showToast('Services updated!', 'success');
-  });
 
   document.getElementById('toggle-customer-banners')?.addEventListener('click', (e) => {
     const nextVal = !e.currentTarget.classList.contains('on');
@@ -594,11 +527,50 @@ function renderHomeNavPanel(panel, config) {
    3. PRODUCTS & LISTS PANEL
 ================================================================ */
 function renderCatalogPanel(panel, state, config) {
+  const specs = config.specialities || [];
+  const products = state.products || [];
+
   panel.innerHTML = `
     <div class="card service-panel" style="margin-bottom:14px;">
+      <h3 class="section-title" style="margin-bottom:10px;">Add New Speciality</h3>
+      <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Speciality Name</label>
+          <input type="text" id="cat-sp-name" class="form-control" placeholder="e.g. Hepatology" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Accent Color</label>
+          <input type="color" id="cat-sp-color" class="form-control" value="#0D47A1" style="height:42px;padding:4px;" />
+        </div>
+      </div>
+      <button type="button" id="cat-sp-add-btn" class="btn btn-primary btn-full">+ Add Speciality</button>
+    </div>
+
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <h3 class="section-title" style="margin-bottom:10px;">Speciality Categories (${specs.length})</h3>
+      <div style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;">
+        ${specs.map((sp, idx) => {
+          const count = products.filter((p) => (p.specialities || []).includes(sp.name)).length;
+          return `
+            <div style="padding:10px 12px;border:1px solid var(--border-subtle);border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div style="min-width:0;">
+                <div style="font-size:13.5px;font-weight:700;color:${esc(sp.color || 'var(--text-primary)')};">${esc(sp.name)}</div>
+                <div style="font-size:11.5px;color:var(--text-muted);">${count} item${count === 1 ? '' : 's'}</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-shrink:0;">
+                <button type="button" class="btn btn-sm btn-primary cat-sp-add-prod" data-spec="${esc(sp.name)}" aria-label="Add to ${esc(sp.name)}" title="Add to ${esc(sp.name)}" style="min-width:34px;font-weight:800;font-size:16px;padding:4px 10px;">+</button>
+                <button type="button" class="btn btn-sm btn-danger cat-sp-del" data-idx="${idx}">${icon('trash', 14)}</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="card service-panel" style="margin-bottom:14px;">
       <div class="section-header">
-        <h3 class="section-title">Products (${state.products.length})</h3>
-        <button type="button" id="cust-add-prod-btn" class="btn btn-sm btn-primary">+ New Product</button>
+        <h3 class="section-title">All Products (${state.products.length})</h3>
+        <button type="button" id="cust-add-prod-btn" class="btn btn-sm btn-primary" style="min-width:34px;font-weight:800;font-size:16px;padding:4px 10px;">+</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;">
         ${state.products.map((p) => `
@@ -630,6 +602,31 @@ function renderCatalogPanel(panel, state, config) {
     </div>
   `;
 
+  document.getElementById('cat-sp-add-btn')?.addEventListener('click', () => {
+    const name = document.getElementById('cat-sp-name')?.value.trim();
+    const color = document.getElementById('cat-sp-color')?.value || '#0D47A1';
+    if (!name) return showToast('Enter a speciality name', 'error');
+    if (specs.some((s) => s.name.toLowerCase() === name.toLowerCase())) {
+      return showToast('Speciality already exists', 'error');
+    }
+    const next = [...specs, { name, icon: 'cross', color, bg: '#E3F2FD' }];
+    store.updateConfigOverrides({ specialities: next });
+    showToast(`Added "${name}" speciality!`, 'success');
+  });
+
+  panel.querySelectorAll('.cat-sp-del').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.idx);
+      const removed = specs[idx];
+      store.updateConfigOverrides({ specialities: specs.filter((_, i) => i !== idx) });
+      showToast(`Removed "${removed?.name || 'speciality'}"`, 'info');
+    });
+  });
+
+  panel.querySelectorAll('.cat-sp-add-prod').forEach((btn) => {
+    btn.addEventListener('click', () => openProductEditorModal(null, btn.dataset.spec));
+  });
+
   document.getElementById('cust-add-prod-btn')?.addEventListener('click', () => openProductEditorModal(null));
   panel.querySelectorAll('.cust-edit-prod').forEach((b) => {
     b.addEventListener('click', () => {
@@ -657,7 +654,7 @@ function renderCatalogPanel(panel, state, config) {
   });
 }
 
-function openProductEditorModal(existingProd) {
+function openProductEditorModal(existingProd, defaultSpec = null) {
   const config = store.getConfig();
   const isEdit = Boolean(existingProd);
   const p = existingProd || {
@@ -666,11 +663,13 @@ function openProductEditorModal(existingProd) {
     packing: '10*10 Alu-Alu',
     form: config.productForms[0],
     division: config.divisions[0],
-    specialities: ['General'],
+    specialities: [defaultSpec || config.specialities[0]?.name || 'General'],
     manufacturer: config.manufacturers[0],
-    gst: 12,
+    gst: 5,
     mrp: 150,
-    ptr: 105,
+    ptr: 114.29,
+    scheme: '10+10',
+    netRate: 62.86,
     piecesPerBox: 10,
     isNew: true,
     isUpcoming: false,

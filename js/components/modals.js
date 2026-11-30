@@ -632,9 +632,8 @@ export function openProfileDrawer() {
         `}
 
         ${isAdmin ? `
-          <button type="button" class="card" id="prof-spec-mgr-btn" style="${itemStyle}">Specialities</button>
-          <button type="button" class="card" id="prof-banners-btn" style="${itemStyle}">Banners & Nav</button>
           <button type="button" class="card" id="prof-products-btn" style="${itemStyle}">Products</button>
+          <button type="button" class="card" id="prof-banners-btn" style="${itemStyle}">Banners</button>
           <button type="button" class="card" id="prof-about-pay-btn" style="${itemStyle}">About & Payment</button>
         ` : ''}
 
