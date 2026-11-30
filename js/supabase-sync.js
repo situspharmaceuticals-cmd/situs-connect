@@ -1,0 +1,230 @@
+/**
+ * Lightweight zero-dependency Supabase REST sync for Orders & Customers.
+ * Reads credentials from config.supabase ({ url, anonKey }).
+ */
+
+function getCredentials(config) {
+  const url = String(config?.supabase?.url || '').trim().replace(/\/+$/, '');
+  const anonKey = String(config?.supabase?.anonKey || '').trim();
+  if (!url || !anonKey) return null;
+  return { url, anonKey };
+}
+
+export function isSupabaseConfigured(config) {
+  return Boolean(getCredentials(config));
+}
+
+async function sbFetch(config, path, options = {}) {
+  const creds = getCredentials(config);
+  if (!creds) return null;
+
+  const headers = {
+    apikey: creds.anonKey,
+    'Content-Type': 'application/json',
+    ...(options.headers || {})
+  };
+  if (creds.anonKey.startsWith('eyJ')) {
+    headers.Authorization = `Bearer ${creds.anonKey}`;
+  }
+
+  const res = await fetch(`${creds.url}/rest/v1/${path}`, {
+    ...options,
+    headers
+  });
+
+  if (!res.ok) {
+    const msg = await res.text().catch(() => res.statusText);
+    throw new Error(`Supabase ${res.status}: ${msg}`);
+  }
+
+  if (res.status === 204) return null;
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+function toDbOrder(o) {
+  return {
+    id: o.id,
+    created_at: o.createdAt || new Date().toISOString(),
+    status: o.status || 'Pending',
+    customer_id: o.customerId || null,
+    customer_name: o.customerName || '',
+    firm_name: o.firmName || '',
+    customer_phone: o.customerPhone || '',
+    delivery_date: o.deliveryDate || 'Today',
+    note: o.note || '',
+    items: Array.isArray(o.items) ? o.items : []
+  };
+}
+
+function fromDbOrder(row) {
+  return {
+    id: row.id,
+    createdAt: row.created_at,
+    status: row.status || 'Pending',
+    customerId: row.customer_id || null,
+    customerName: row.customer_name || '',
+    firmName: row.firm_name || '',
+    customerPhone: row.customer_phone || '',
+    deliveryDate: row.delivery_date || 'Today',
+    note: row.note || '',
+    items: Array.isArray(row.items) ? row.items : []
+  };
+}
+
+function toDbCustomer(c) {
+  return {
+    id: c.id,
+    name: c.name || '',
+    firm_name: c.firmName || '',
+    phone: c.phone || '',
+    email: c.email || '',
+    city: c.city || '',
+    gstin: c.gstin || '',
+    customer_type: c.customerType || 'presentation',
+    active: c.active !== false,
+    created_at: c.createdAt || new Date().toISOString().slice(0, 10)
+  };
+}
+
+function fromDbCustomer(row) {
+  return {
+    id: row.id,
+    name: row.name || '',
+    firmName: row.firm_name || '',
+    phone: row.phone || '',
+    email: row.email || '',
+    city: row.city || '',
+    gstin: row.gstin || '',
+    customerType: row.customer_type || 'presentation',
+    active: row.active !== false,
+    createdAt: row.created_at || ''
+  };
+}
+
+export async function pushOrderToCloud(config, order) {
+  if (!isSupabaseConfigured(config) || !order) return false;
+  await sbFetch(config, 'orders?on_conflict=id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify(toDbOrder(order))
+  });
+  return true;
+}
+
+export async function patchOrderStatusInCloud(config, orderId, status) {
+  if (!isSupabaseConfigured(config) || !orderId) return false;
+  await sbFetch(config, `orders?id=eq.${encodeURIComponent(orderId)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({ status })
+  });
+  return true;
+}
+
+export async function pushCustomerToCloud(config, customer) {
+  if (!isSupabaseConfigured(config) || !customer) return false;
+  await sbFetch(config, 'customers?on_conflict=id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify(toDbCustomer(customer))
+  });
+  return true;
+}
+
+export async function deleteCustomerFromCloud(config, customerId) {
+  if (!isSupabaseConfigured(config) || !customerId) return false;
+  await sbFetch(config, `customers?id=eq.${encodeURIComponent(customerId)}`, {
+    method: 'DELETE',
+    headers: { Prefer: 'return=minimal' }
+  });
+  return true;
+}
+
+let syncInFlight = false;
+
+export async function syncFromCloud(store, { onNewOrders } = {}) {
+  const config = store.getConfig();
+  if (!isSupabaseConfigured(config) || syncInFlight) return false;
+  syncInFlight = true;
+
+  try {
+    const [remoteOrderRows, remoteCustomerRows] = await Promise.all([
+      sbFetch(config, 'orders?select=*&order=created_at.desc'),
+      sbFetch(config, 'customers?select=*')
+    ]);
+
+    const state = store.getState();
+    const patch = {};
+
+    if (Array.isArray(remoteOrderRows)) {
+      const remoteOrders = remoteOrderRows.map(fromDbOrder);
+      const remoteIds = new Set(remoteOrders.map((o) => o.id));
+      const prevIds = new Set((state.orders || []).map((o) => o.id));
+
+      // Keep local-only orders (e.g. demo or created while offline) and merge remote
+      const localOnly = (state.orders || []).filter((o) => !remoteIds.has(o.id));
+      const mergedOrders = [...remoteOrders, ...localOnly].sort(
+        (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+      );
+
+      if (JSON.stringify(mergedOrders) !== JSON.stringify(state.orders || [])) {
+        patch.orders = mergedOrders;
+      }
+
+      const newlyArrived = remoteOrders.filter((o) => !prevIds.has(o.id));
+      if (newlyArrived.length > 0 && state.userRole === 'admin') {
+        const newNotifs = newlyArrived.map((o) => ({
+          id: `notif-cloud-${o.id}`,
+          title: `New Order ${o.id}`,
+          body: `${o.firmName || o.customerName || 'Customer'} placed an order (${o.items?.length || 0} SKU).`,
+          time: 'Just now',
+          unread: true,
+          target: 'orders'
+        }));
+        patch.notifications = [...newNotifs, ...(state.notifications || [])];
+        if (typeof onNewOrders === 'function') {
+          onNewOrders(newlyArrived);
+        }
+      }
+    }
+
+    if (Array.isArray(remoteCustomerRows) && remoteCustomerRows.length > 0) {
+      const remoteCustomers = remoteCustomerRows.map(fromDbCustomer);
+      const remoteCustIds = new Set(remoteCustomers.map((c) => c.id));
+      const localOnlyCusts = (state.customers || []).filter((c) => !remoteCustIds.has(c.id));
+      const mergedCustomers = [...remoteCustomers, ...localOnlyCusts];
+
+      if (JSON.stringify(mergedCustomers) !== JSON.stringify(state.customers || [])) {
+        patch.customers = mergedCustomers;
+      }
+    }
+
+    if (Object.keys(patch).length > 0) {
+      store.setState(patch);
+    }
+    return true;
+  } catch (err) {
+    console.warn('Supabase sync warning:', err);
+    return false;
+  } finally {
+    syncInFlight = false;
+  }
+}
+
+export function startAutoSync(store, { onNewOrders, intervalMs = 10000 } = {}) {
+  const run = () => {
+    if (document.visibilityState === 'hidden') return;
+    syncFromCloud(store, { onNewOrders });
+  };
+
+  // Initial sync on load
+  syncFromCloud(store, { onNewOrders });
+
+  window.addEventListener('online', run);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') run();
+  });
+
+  return setInterval(run, intervalMs);
+}

@@ -25,6 +25,11 @@ export const DEFAULT_SITE_CONFIG = {
     stayLoggedInForever: true
   },
 
+  supabase: {
+    url: 'https://wywfnpryahvcxfozxazx.supabase.co',
+    anonKey: 'sb_publishable_RUHqLdI1Uk0jJRxUVLE6Ow_XHffzavl'
+  },
+
   theme: {
     primaryColor: '#0D47A1',
     primaryLight: '#1565C0',

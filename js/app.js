@@ -10,6 +10,7 @@ import { renderVisualsScreen } from './screens/visuals.js';
 import { renderAboutScreen } from './screens/about.js';
 import { renderCustomizerScreen } from './screens/customizer.js';
 import { showToast } from './components/toast.js';
+import { startAutoSync } from './supabase-sync.js';
 
 function updateInteractiveBg(pattern) {
   let canvas = document.getElementById('interactive-bg-canvas');
@@ -346,6 +347,17 @@ function renderApp() {
 
 store.subscribe(() => renderApp());
 renderApp();
+
+// Live cloud sync for orders & customers (when Supabase is configured in config/site-config.js)
+startAutoSync(store, {
+  onNewOrders: (newOrders) => {
+    const label =
+      newOrders.length === 1
+        ? `New order ${newOrders[0].id} from ${newOrders[0].firmName || newOrders[0].customerName || 'Customer'}`
+        : `${newOrders.length} new customer orders received`;
+    showToast(label, 'success');
+  }
+});
 
 // Auto-hide bottom navigation on scroll down, reappear on scroll up
 let lastScrollY = window.scrollY;

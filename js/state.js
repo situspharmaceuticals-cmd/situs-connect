@@ -7,6 +7,12 @@ import {
   DEFAULT_USER,
   DEFAULT_CUSTOMERS
 } from '../data/catalog.js';
+import {
+  pushOrderToCloud,
+  patchOrderStatusInCloud,
+  pushCustomerToCloud,
+  deleteCustomerFromCloud
+} from './supabase-sync.js';
 
 const STORAGE_KEY = 'situs_pharma_app_state_v2';
 
@@ -292,10 +298,11 @@ class AppStore {
       })
       .filter(Boolean);
 
+    const uniq = Math.random().toString(36).slice(2, 5).toUpperCase();
     const nextNum = 1044 + this.state.orders.length;
     const isCustomer = this.state.userRole === 'customer';
     const newOrder = {
-      id: `SP-${new Date().getFullYear()}-${nextNum}`,
+      id: `SP-${new Date().getFullYear()}-${nextNum}-${uniq}`,
       createdAt: new Date().toISOString(),
       status: 'Pending',
       customerId: isCustomer ? this.state.currentCustomerId : 'admin-order',
@@ -334,6 +341,9 @@ class AppStore {
       activeSubScreen: null,
       orderStatusFilter: 'All'
     });
+    pushOrderToCloud(this.getConfig(), newOrder).catch((err) =>
+      console.warn('Order cloud push failed:', err)
+    );
     return newOrder;
   }
 
@@ -368,6 +378,9 @@ class AppStore {
       target: 'orders'
     };
     this.setState({ orders, notifications: [notif, ...this.state.notifications] });
+    patchOrderStatusInCloud(this.getConfig(), orderId, nextStatus).catch((err) =>
+      console.warn('Order status cloud sync failed:', err)
+    );
   }
 
   impersonateCustomer(customerId) {
@@ -473,20 +486,34 @@ class AppStore {
       phone: normalizePhone(cust.phone)
     };
     this.setState({ customers: [newCust, ...(this.state.customers || [])] });
+    pushCustomerToCloud(this.getConfig(), newCust).catch((err) =>
+      console.warn('Customer cloud push failed:', err)
+    );
     return newCust;
   }
 
   updateCustomer(id, patch) {
-    const customers = (this.state.customers || []).map((c) =>
-      c.id === id ? { ...c, ...patch, phone: patch.phone ? normalizePhone(patch.phone) : c.phone } : c
-    );
+    let updatedCust = null;
+    const customers = (this.state.customers || []).map((c) => {
+      if (c.id !== id) return c;
+      updatedCust = { ...c, ...patch, phone: patch.phone ? normalizePhone(patch.phone) : c.phone };
+      return updatedCust;
+    });
     this.setState({ customers });
+    if (updatedCust) {
+      pushCustomerToCloud(this.getConfig(), updatedCust).catch((err) =>
+        console.warn('Customer cloud update failed:', err)
+      );
+    }
   }
 
   deleteCustomer(id) {
     this.setState({
       customers: (this.state.customers || []).filter((c) => c.id !== id)
     });
+    deleteCustomerFromCloud(this.getConfig(), id).catch((err) =>
+      console.warn('Customer cloud delete failed:', err)
+    );
   }
 
   /* ---- Product Saving & Filtering ---- */

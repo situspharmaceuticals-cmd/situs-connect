@@ -1,4 +1,4 @@
-const CACHE_NAME = 'situs-pharma-v43';
+const CACHE_NAME = 'situs-pharma-v44';
 const APP_SHELL = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const APP_SHELL = [
   './data/catalog.js',
   './js/app.js',
   './js/state.js',
+  './js/supabase-sync.js',
   './js/icons.js',
   './js/packaging-art.js',
   './js/qr-generator.js',
