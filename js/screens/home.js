@@ -184,18 +184,13 @@ export function renderHomeScreen(container) {
               <span class="service-tile-label">${esc(s.label)}</span>
             </button>
           `).join('')}
-          <button type="button" class="service-tile modal-svc-btn" data-svc="customizer">
-            <div class="service-icon-box" style="background:#EFF6FF;color:var(--brand-primary);">${icon('sliders', 24)}</div>
-            <span class="service-tile-label">Customize App</span>
-          </button>
         </div>
       `,
       onMount: () => {
         document.querySelectorAll('.modal-svc-btn').forEach((b) => {
           b.addEventListener('click', () => {
             closeModal();
-            if (b.dataset.svc === 'customizer') store.navigate('about', 'customizer');
-            else store.openService(b.dataset.svc);
+            store.openService(b.dataset.svc);
           });
         });
       }
