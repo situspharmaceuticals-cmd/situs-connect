@@ -25,6 +25,8 @@ function readFileAsDataUrl(file) {
 
 let activeCustTab = 'catalog';
 let activeCatalogSubTab = 'list';
+let activeCustomersSubTab = 'users';
+let activeCustomerTypeFilter = 'all';
 
 export function renderCustomizerScreen(container, initialTab = null) {
   if (initialTab) activeCustTab = initialTab;
@@ -42,22 +44,7 @@ export function renderCustomizerScreen(container, initialTab = null) {
     export: 'GitHub & Hostinger'
   };
 
-  const hideSubBar = ['catalog', 'products'].includes(activeCustTab);
-
-  container.innerHTML = `
-    ${hideSubBar ? '' : `
-      <div class="subscreen-bar">
-        <button type="button" class="subscreen-back-btn" id="cust-back-btn">${icon('back', 16)} Back</button>
-        <h2 class="subscreen-title">${esc(titles[activeCustTab] || 'Manage Catalog')}</h2>
-      </div>
-    `}
-
-    <div id="cust-panel-host"></div>
-  `;
-
-  document.getElementById('cust-back-btn')?.addEventListener('click', () => {
-    store.navigate('home', null);
-  });
+  container.innerHTML = `<div id="cust-panel-host"></div>`;
 
   const panel = document.getElementById('cust-panel-host');
   if (activeCustTab === 'customers') renderCustomersPanel(panel, state, config);
@@ -72,126 +59,177 @@ export function renderCustomizerScreen(container, initialTab = null) {
 /* ================================================================
    0. CUSTOMERS & LOGIN ACCESS PANEL
 ================================================================ */
-function renderCustomersPanel(panel, state, config) {
-  const customers = state.customers || [];
-  const adminPhones = (config.auth?.adminPhones || ['6360985923']).join(', ');
-
-  panel.innerHTML = `
-    <div class="card service-panel" style="margin-bottom:14px;">
-      <h3 class="section-title" style="margin-bottom:6px;">Add Customer for Mobile Login</h3>
-      <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-muted);">
-        Customers sign in with their 10-digit mobile number only (no password) and stay logged in permanently.
-      </p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <div class="form-group">
-          <label class="form-label">Customer Name</label>
-          <input type="text" id="ac-name" class="form-control" placeholder="e.g. Ramesh Gupta" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Mobile Number *</label>
-          <input type="tel" inputmode="numeric" id="ac-phone" class="form-control" placeholder="10-digit mobile" maxlength="14" />
-        </div>
+function openCustomerEditorModal(existing = null) {
+  const isEdit = Boolean(existing);
+  const c = existing || { name: '', phone: '', firmName: '', city: '', customerType: 'presentation', active: true };
+  openModal({
+    title: isEdit ? 'Edit Customer' : 'Add Customer',
+    content: `
+      <div class="form-group">
+        <label class="form-label">Customer Name</label>
+        <input type="text" id="ce-name" class="form-control" value="${esc(c.name)}" placeholder="e.g. Ramesh Gupta" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mobile Number *</label>
+        <input type="tel" inputmode="numeric" id="ce-phone" class="form-control" value="${esc(c.phone)}" placeholder="10-digit mobile" maxlength="14" />
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div class="form-group">
-          <label class="form-label">Firm / Medical Store</label>
-          <input type="text" id="ac-firm" class="form-control" placeholder="e.g. Sri Lakshmi Medicals" />
+          <label class="form-label">Firm / Store</label>
+          <input type="text" id="ce-firm" class="form-control" value="${esc(c.firmName || '')}" placeholder="Medical Store" />
         </div>
         <div class="form-group">
           <label class="form-label">City / Area</label>
-          <input type="text" id="ac-city" class="form-control" placeholder="e.g. Bengaluru" />
+          <input type="text" id="ce-city" class="form-control" value="${esc(c.city || '')}" placeholder="City" />
         </div>
       </div>
       <div class="form-group">
         <label class="form-label">Customer Type</label>
-        <select id="ac-type" class="form-control">
-          <option value="presentation">1. Presentation (PTR Only)</option>
-          <option value="scheme">2. Scheme (PTR + Scheme e.g. 10+10, 10+12)</option>
-          <option value="net_rate">3. Net Rate</option>
+        <select id="ce-type" class="form-control">
+          <option value="presentation" ${(c.customerType || 'presentation') === 'presentation' ? 'selected' : ''}>Presentation (PTR Only)</option>
+          <option value="net_rate" ${c.customerType === 'net_rate' ? 'selected' : ''}>Net Rate</option>
+          <option value="scheme" ${c.customerType === 'scheme' ? 'selected' : ''}>Scheme (PTR + Scheme)</option>
         </select>
       </div>
-      <button type="button" id="ac-add-btn" class="btn btn-primary btn-full">+ Add Customer Login</button>
-    </div>
+      ${isEdit ? `
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-top:4px;">
+          <input type="checkbox" id="ce-active" ${c.active !== false ? 'checked' : ''} /> Login Active
+        </label>
+      ` : ''}
+    `,
+    footer: `<button type="button" id="ce-save-btn" class="btn btn-primary btn-full">${isEdit ? 'Save Changes' : 'Add Customer'}</button>`,
+    onMount: () => {
+      document.getElementById('ce-save-btn')?.addEventListener('click', () => {
+        const name = document.getElementById('ce-name').value.trim();
+        const phone = document.getElementById('ce-phone').value.trim();
+        const firmName = document.getElementById('ce-firm').value.trim();
+        const city = document.getElementById('ce-city').value.trim();
+        const customerType = document.getElementById('ce-type').value;
+        const digits = phone.replace(/\D/g, '');
+        if (digits.length < 10) {
+          showToast('Enter a valid 10-digit mobile number', 'error');
+          return;
+        }
+        if (isEdit) {
+          const active = document.getElementById('ce-active')?.checked !== false;
+          store.updateCustomer(c.id, {
+            name: name || firmName || 'Pharmacy Partner',
+            phone,
+            firmName: firmName || 'Registered Pharmacy',
+            city,
+            customerType,
+            active
+          });
+          showToast('Customer updated!', 'success');
+        } else {
+          store.addCustomer({
+            name: name || firmName || 'Pharmacy Partner',
+            firmName: firmName || 'Registered Pharmacy',
+            phone,
+            city,
+            customerType
+          });
+          showToast(`Customer +91 ${digits.slice(-10)} added!`, 'success');
+        }
+        closeModal();
+      });
+    }
+  });
+}
 
-    <div class="card service-panel" style="margin-bottom:14px;">
-      <div class="section-header">
-        <h3 class="section-title">Registered Customers (${customers.length})</h3>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        ${customers.length === 0 ? `<p style="font-size:13px;color:var(--text-muted);margin:0;">No customers added yet.</p>` : customers.map((c) => `
-          <div style="padding:12px;border:1px solid var(--border-subtle);border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
-            <div style="min-width:0;">
-              <div style="font-size:14px;font-weight:700;">${esc(c.name)} <span class="badge ${c.active !== false ? 'badge-new' : 'badge-upcoming'}" style="margin-left:4px;">${c.active !== false ? 'Active' : 'Disabled'}</span></div>
-              <div style="font-size:12px;color:var(--brand-primary);font-weight:700;margin-top:2px;">+91 ${esc(c.phone)}</div>
-              <div style="font-size:11.5px;color:var(--text-muted);">${esc(c.firmName || '')} ${c.city ? `• ${esc(c.city)}` : ''}</div>
-              <select class="form-control ac-type-select" data-id="${esc(c.id)}" style="margin-top:6px;padding:4px 8px;font-size:11.5px;width:auto;">
-                <option value="presentation" ${(c.customerType || 'presentation') === 'presentation' ? 'selected' : ''}>Presentation (PTR Only)</option>
-                <option value="scheme" ${c.customerType === 'scheme' ? 'selected' : ''}>Scheme (PTR + Scheme)</option>
-                <option value="net_rate" ${c.customerType === 'net_rate' ? 'selected' : ''}>Net Rate</option>
-              </select>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-              <button type="button" class="btn btn-sm btn-secondary ac-impersonate" data-id="${esc(c.id)}" title="Open Customer Panel & Order">Open Panel</button>
-              <button type="button" class="toggle-switch ${c.active !== false ? 'on' : ''} ac-toggle" data-id="${esc(c.id)}" title="Enable/Disable Login"></button>
-              <button type="button" class="btn btn-sm btn-danger ac-del" data-id="${esc(c.id)}">${icon('trash', 14)}</button>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    </div>
+function renderCustomersPanel(panel, state, config) {
+  const customers = state.customers || [];
+  const adminPhones = config.auth?.adminPhones || ['6360985923'];
+  const typeLabels = {
+    presentation: 'Presentation',
+    net_rate: 'Net Rate',
+    scheme: 'Scheme'
+  };
 
-    <div class="card service-panel">
-      <h3 class="section-title" style="margin-bottom:8px;">Admin Mobile Numbers</h3>
-      <p style="margin:0 0 10px;font-size:12px;color:var(--text-muted);">Comma-separated 10-digit mobile numbers that open the full Admin Panel.</p>
-      <div style="display:flex;gap:8px;">
-        <input type="text" id="admin-phones-input" class="form-control" value="${esc(adminPhones)}" />
-        <button type="button" id="save-admin-phones" class="btn btn-secondary btn-sm">Save</button>
-      </div>
+  const filteredCustomers = activeCustomerTypeFilter === 'all'
+    ? customers
+    : customers.filter((c) => (c.customerType || 'presentation') === activeCustomerTypeFilter);
+
+  const subTabsHtml = `
+    <div style="display:flex;gap:6px;margin-bottom:12px;">
+      <button type="button" class="cust-subtab-btn" data-subtab="users" style="flex:1;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid ${activeCustomersSubTab === 'users' ? 'var(--brand-primary)' : 'var(--border-subtle)'};background:${activeCustomersSubTab === 'users' ? 'var(--brand-primary)' : 'var(--surface-card)'};color:${activeCustomersSubTab === 'users' ? '#fff' : 'var(--text-primary)'};cursor:pointer;">Customers (${customers.length})</button>
+      <button type="button" class="cust-subtab-btn" data-subtab="admins" style="flex:1;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid ${activeCustomersSubTab === 'admins' ? 'var(--brand-primary)' : 'var(--border-subtle)'};background:${activeCustomersSubTab === 'admins' ? 'var(--brand-primary)' : 'var(--surface-card)'};color:${activeCustomersSubTab === 'admins' ? '#fff' : 'var(--text-primary)'};cursor:pointer;">Admin Access (${adminPhones.length})</button>
     </div>
   `;
 
-  document.getElementById('ac-add-btn')?.addEventListener('click', () => {
-    const name = document.getElementById('ac-name').value.trim();
-    const phone = document.getElementById('ac-phone').value.trim();
-    const firmName = document.getElementById('ac-firm').value.trim();
-    const city = document.getElementById('ac-city').value.trim();
-    const digits = phone.replace(/\D/g, '');
-    if (digits.length < 10) {
-      showToast('Enter a valid 10-digit mobile number', 'error');
-      return;
-    }
-    const customerType = document.getElementById('ac-type')?.value || 'presentation';
-    store.addCustomer({
-      name: name || firmName || 'Pharmacy Partner',
-      firmName: firmName || 'Registered Pharmacy',
-      phone,
-      city,
-      customerType
-    });
-    showToast(`Customer +91 ${digits.slice(-10)} added for login!`, 'success');
-  });
+  let bodyHtml = '';
+  if (activeCustomersSubTab === 'users') {
+    bodyHtml = `
+      <div class="card service-panel" style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <select id="ac-type-filter" class="form-control" style="padding:6px 10px;font-size:12.5px;width:auto;">
+            <option value="all" ${activeCustomerTypeFilter === 'all' ? 'selected' : ''}>All Types (${customers.length})</option>
+            <option value="presentation" ${activeCustomerTypeFilter === 'presentation' ? 'selected' : ''}>Presentation</option>
+            <option value="net_rate" ${activeCustomerTypeFilter === 'net_rate' ? 'selected' : ''}>Net Rate</option>
+            <option value="scheme" ${activeCustomerTypeFilter === 'scheme' ? 'selected' : ''}>Scheme</option>
+          </select>
+          <button type="button" id="ac-open-add-btn" class="btn btn-sm btn-primary" style="min-width:34px;font-weight:700;font-size:16px;padding:4px 10px;" title="Add Customer">+</button>
+        </div>
 
-  panel.querySelectorAll('.ac-type-select').forEach((sel) => {
-    sel.addEventListener('change', () => {
-      store.updateCustomer(sel.dataset.id, { customerType: sel.value });
-      showToast('Customer type updated!', 'success');
-    });
-  });
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${filteredCustomers.length === 0 ? `<p style="font-size:13px;color:var(--text-muted);margin:0;">No customers found.</p>` : filteredCustomers.map((c) => `
+            <div style="padding:10px 12px;border:1px solid var(--border-subtle);border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div style="min-width:0;">
+                <div style="font-size:13.5px;font-weight:700;color:var(--text-primary);">
+                  ${esc(c.name)}
+                  <span class="badge ${c.active !== false ? 'badge-new' : 'badge-upcoming'}" style="margin-left:4px;font-size:10px;">${esc(typeLabels[c.customerType || 'presentation'] || 'Presentation')}</span>
+                </div>
+                <div style="font-size:12px;color:var(--brand-primary);font-weight:600;margin-top:2px;">+91 ${esc(c.phone)}</div>
+                ${c.firmName || c.city ? `<div style="font-size:11px;color:var(--text-muted);">${esc(c.firmName || '')}${c.city ? ` • ${esc(c.city)}` : ''}</div>` : ''}
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <button type="button" class="btn btn-sm btn-secondary ac-edit-btn" data-id="${esc(c.id)}" style="font-size:12px;padding:4px 10px;">Edit</button>
+                <button type="button" class="btn btn-sm btn-danger ac-del" data-id="${esc(c.id)}">${icon('trash', 13)}</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else {
+    bodyHtml = `
+      <div class="card service-panel" style="margin-bottom:14px;">
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <input type="tel" inputmode="numeric" id="admin-phone-add" class="form-control" placeholder="Enter 10-digit admin mobile" maxlength="14" style="font-size:13px;" />
+          <button type="button" id="admin-phone-add-btn" class="btn btn-primary btn-sm" style="white-space:nowrap;">+ Add</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          ${adminPhones.map((ph, idx) => `
+            <div style="padding:9px 12px;border:1px solid var(--border-subtle);border-radius:8px;display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:13px;font-weight:600;color:var(--text-primary);">+91 ${esc(ph)}</span>
+              <button type="button" class="btn btn-sm btn-danger admin-phone-del" data-idx="${idx}">${icon('trash', 13)}</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
 
-  panel.querySelectorAll('.ac-impersonate').forEach((btn) => {
+  panel.innerHTML = subTabsHtml + bodyHtml;
+
+  panel.querySelectorAll('.cust-subtab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (store.impersonateCustomer(btn.dataset.id)) {
-        showToast('Entered Customer Panel (tap ← Admin anytime to return)', 'info', 3000);
-      }
+      activeCustomersSubTab = btn.dataset.subtab;
+      renderCustomersPanel(panel, store.getState(), store.getConfig());
     });
   });
 
-  panel.querySelectorAll('.ac-toggle').forEach((tgl) => {
-    tgl.addEventListener('click', () => {
-      const cust = customers.find((c) => c.id === tgl.dataset.id);
-      if (!cust) return;
-      store.updateCustomer(cust.id, { active: cust.active === false });
-      showToast(cust.active === false ? 'Customer login enabled' : 'Customer login disabled', 'info');
+  document.getElementById('ac-type-filter')?.addEventListener('change', (e) => {
+    activeCustomerTypeFilter = e.target.value;
+    renderCustomersPanel(panel, store.getState(), store.getConfig());
+  });
+
+  document.getElementById('ac-open-add-btn')?.addEventListener('click', () => openCustomerEditorModal(null));
+
+  panel.querySelectorAll('.ac-edit-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cust = customers.find((c) => c.id === btn.dataset.id);
+      if (cust) openCustomerEditorModal(cust);
     });
   });
 
@@ -202,17 +240,31 @@ function renderCustomersPanel(panel, state, config) {
     });
   });
 
-  document.getElementById('save-admin-phones')?.addEventListener('click', () => {
-    const list = document.getElementById('admin-phones-input').value
-      .split(',')
-      .map((s) => s.replace(/\D/g, '').slice(-10))
-      .filter((s) => s.length >= 10);
-    if (list.length === 0) {
-      showToast('Keep at least one valid 10-digit Admin mobile number', 'error');
+  document.getElementById('admin-phone-add-btn')?.addEventListener('click', () => {
+    const raw = document.getElementById('admin-phone-add')?.value || '';
+    const digits = raw.replace(/\D/g, '').slice(-10);
+    if (digits.length < 10) {
+      showToast('Enter a valid 10-digit mobile number', 'error');
       return;
     }
-    store.updateConfigOverrides({ auth: { adminPhones: list } });
-    showToast('Admin mobile numbers updated!', 'success');
+    if (adminPhones.includes(digits)) {
+      showToast('Number already has Admin access', 'info');
+      return;
+    }
+    store.updateConfigOverrides({ auth: { adminPhones: [...adminPhones, digits] } });
+    showToast(`Added +91 ${digits} as Admin`, 'success');
+  });
+
+  panel.querySelectorAll('.admin-phone-del').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (adminPhones.length <= 1) {
+        showToast('Keep at least one Admin mobile number', 'error');
+        return;
+      }
+      const next = adminPhones.filter((_, i) => i !== Number(btn.dataset.idx));
+      store.updateConfigOverrides({ auth: { adminPhones: next } });
+      showToast('Admin number removed', 'info');
+    });
   });
 }
 

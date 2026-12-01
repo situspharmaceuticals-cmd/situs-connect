@@ -12,7 +12,7 @@ import { renderCustomizerScreen } from './screens/customizer.js';
 import { showToast } from './components/toast.js';
 import { startAutoSync, syncFromCloud } from './supabase-sync.js';
 
-const APP_VERSION = 'v89';
+const APP_VERSION = 'v90';
 
 function updateInteractiveBg(pattern) {
   let canvas = document.getElementById('interactive-bg-canvas');
@@ -226,7 +226,7 @@ function renderLoginScreen(mainEl, config) {
               type="tel"
               inputmode="numeric"
               id="login-mobile"
-              placeholder="Enter 10-digit mobile number"
+              placeholder="Enter number"
               maxlength="14"
               style="flex:1;border:none;outline:none;background:transparent;padding:10px 4px;font-size:16px;font-weight:600;letter-spacing:0.03em;color:var(--text-primary);"
             />
@@ -239,24 +239,8 @@ function renderLoginScreen(mainEl, config) {
           Continue
         </button>
 
-        <div style="text-align:center;font-size:11.5px;color:var(--text-muted);margin-top:12px;">
-          No password required • Stays logged in on this device
-        </div>
-
-        <div style="margin-top:20px;padding-top:16px;border-top:1px dashed var(--border-subtle);">
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;text-align:center;margin-bottom:10px;">
-            Quick Demo Access
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button type="button" id="demo-admin-btn" class="btn btn-sm btn-secondary" style="border-radius:12px;flex-direction:column;gap:2px;padding:9px 8px;">
-              <span style="font-weight:800;">Admin Panel</span>
-              <span style="font-size:10.5px;opacity:0.85;">${adminPhone}</span>
-            </button>
-            <button type="button" id="demo-customer-btn" class="btn btn-sm btn-outline" style="border-radius:12px;flex-direction:column;gap:2px;padding:9px 8px;">
-              <span style="font-weight:800;">Customer Panel</span>
-              <span style="font-size:10.5px;opacity:0.75;">${customerPhone}</span>
-            </button>
-          </div>
+        <div style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:14px;">
+          For new registration, <a href="https://wa.me/918884743043" target="_blank" rel="noopener noreferrer" style="color:var(--brand-primary);font-weight:700;text-decoration:underline;">contact direct on WhatsApp</a>
         </div>
         <div style="margin-top:14px;text-align:center;font-size:11px;color:var(--text-muted);font-weight:600;opacity:0.75;">
           ${APP_VERSION} • Cloud Sync Active
@@ -305,8 +289,6 @@ function renderLoginScreen(mainEl, config) {
       attemptLogin(inputEl.value);
     }
   });
-  document.getElementById('demo-admin-btn')?.addEventListener('click', () => attemptLogin(adminPhone));
-  document.getElementById('demo-customer-btn')?.addEventListener('click', () => attemptLogin(customerPhone));
 }
 
 function renderApp() {

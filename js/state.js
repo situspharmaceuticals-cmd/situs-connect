@@ -501,12 +501,55 @@ class AppStore {
 
   /* ---- Mobile-Only Forever Authentication ---- */
   loginWithMobile(rawPhone) {
+    const trimmed = String(rawPhone || '').trim();
+    const config = this.getConfig();
+
+    if (trimmed === '0000') {
+      this.setState({
+        isLoggedIn: true,
+        userRole: 'admin',
+        customerType: null,
+        currentCustomerId: null,
+        activeTab: 'home',
+        activeSubScreen: null,
+        user: { ...DEFAULT_USER }
+      });
+      return { ok: true, role: 'admin' };
+    }
+
+    const demoCustomerTypes = {
+      '0001': { type: 'presentation', name: 'Demo Presentation' },
+      '0002': { type: 'net_rate', name: 'Demo Net Rate' },
+      '0003': { type: 'scheme', name: 'Demo Scheme' }
+    };
+    if (demoCustomerTypes[trimmed]) {
+      const demo = demoCustomerTypes[trimmed];
+      this.setState({
+        isLoggedIn: true,
+        userRole: 'customer',
+        customerType: demo.type,
+        currentCustomerId: `demo-${trimmed}`,
+        activeTab: 'products',
+        activeSubScreen: null,
+        user: {
+          name: demo.name,
+          designation: 'Demo Partner',
+          territory: '',
+          division: config.brand.appName,
+          email: '',
+          phone: trimmed,
+          empId: 'Demo',
+          avatarUrl: ''
+        }
+      });
+      return { ok: true, role: 'customer' };
+    }
+
     const num = normalizePhone(rawPhone);
     if (num.length < 10) {
       return { ok: false, error: 'Please enter a valid 10-digit mobile number.' };
     }
 
-    const config = this.getConfig();
     const adminPhones = (config.auth?.adminPhones || ['6360985923']).map(normalizePhone);
 
     if (adminPhones.includes(num)) {
