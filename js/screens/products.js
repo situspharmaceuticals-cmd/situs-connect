@@ -51,27 +51,17 @@ export function renderProductsScreen(container) {
 
   container.innerHTML = `
     ${customerBannerHtml}
-    <div class="products-toolbar" style="justify-content:flex-end;margin-bottom:8px;">
-      <div style="display:flex;align-items:center;gap:8px;width:100%;justify-content:space-between;">
-        ${!isCustomer ? `
+    ${!isCustomer ? `
+      <div class="products-toolbar" style="justify-content:flex-end;margin-bottom:8px;">
+        <div style="display:flex;align-items:center;gap:8px;">
           <select id="prod-rate-select" class="form-control" style="padding:7px 10px;font-size:12.5px;width:auto;">
             <option value="ptr" ${adminPriceMode === 'ptr' ? 'selected' : ''}>PTR</option>
             <option value="ptr_scheme" ${adminPriceMode === 'ptr_scheme' ? 'selected' : ''}>Scheme</option>
             <option value="net_rate" ${adminPriceMode === 'net_rate' ? 'selected' : ''}>Net Rate</option>
           </select>
-        ` : `
-          <select id="prod-sort-select" class="form-control" style="padding:7px 10px;font-size:12.5px;width:auto;">
-            <option value="featured" ${filters.sortBy === 'featured' ? 'selected' : ''}>Sort: Featured</option>
-            <option value="name-asc" ${filters.sortBy === 'name-asc' ? 'selected' : ''}>Name A–Z</option>
-            <option value="price-asc" ${filters.sortBy === 'price-asc' ? 'selected' : ''}>MRP Low–High</option>
-            <option value="price-desc" ${filters.sortBy === 'price-desc' ? 'selected' : ''}>MRP High–Low</option>
-          </select>
-        `}
-        <button type="button" id="prod-open-filter-btn" class="btn btn-secondary btn-sm">
-          ${icon('filter', 14)} Filter
-        </button>
+        </div>
       </div>
-    </div>
+    ` : ''}
 
     <!-- Quick Tag Tabs -->
     <div class="order-status-tabs no-scrollbar" style="margin-bottom:10px;">
