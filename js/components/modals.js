@@ -669,6 +669,7 @@ export function openProfileDrawer() {
 
         ${isAdmin ? `
           <button type="button" id="prof-customers-btn" style="${itemStyle}"><span>Customers</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+          <button type="button" id="prof-demo-btn" style="${itemStyle}"><span>Demo</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
           <button type="button" id="prof-settings-btn" style="${itemStyle}"><span>Settings</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
         ` : `
           <button type="button" id="prof-theme-btn" style="${itemStyle}"><span>Theme</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
@@ -687,6 +688,7 @@ export function openProfileDrawer() {
       });
       document.getElementById('prof-saved-btn')?.addEventListener('click', openSavedItemsModal);
       document.getElementById('prof-theme-btn')?.addEventListener('click', openThemeModal);
+      document.getElementById('prof-demo-btn')?.addEventListener('click', openDemoPreviewModal);
       document.getElementById('prof-settings-btn')?.addEventListener('click', openSettingsModal);
       document.getElementById('prof-contact-btn')?.addEventListener('click', openContactUsModal);
       document.getElementById('prof-customers-btn')?.addEventListener('click', () => {
@@ -986,6 +988,43 @@ function openThemeModal() {
           });
           showToast(`${bt.name} applied!`, 'success');
           openThemeModal();
+        });
+      });
+    }
+  });
+}
+
+function openDemoPreviewModal() {
+  const rowStyle = 'width:100%;padding:13px 4px;text-align:left;background:transparent;border:none;border-bottom:1px solid var(--border-subtle);border-radius:0;font-size:13.5px;font-weight:500;color:var(--text-primary);display:flex;align-items:center;justify-content:space-between;cursor:pointer;';
+  openModal({
+    title: 'Demo Mode',
+    drawerRight: true,
+    content: `
+      <div style="display:flex;flex-direction:column;">
+        <button type="button" class="demo-type-btn" data-type="presentation" data-label="Demo Presentation" style="${rowStyle}"><span>Presentation (PTR + MRP)</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+        <button type="button" class="demo-type-btn" data-type="scheme" data-label="Demo Scheme" style="${rowStyle}"><span>Scheme (10+10 + PTR + MRP)</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+        <button type="button" class="demo-type-btn" data-type="net_rate" data-label="Demo Net Rate" style="${rowStyle}border-bottom:none;"><span>Net Rate (Net Rate + MRP)</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+      </div>
+    `,
+    onMount: () => {
+      document.querySelectorAll('.demo-type-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.type;
+          const label = btn.dataset.label;
+          closeModal();
+          store.setState({
+            userRole: 'customer',
+            customerType: type,
+            adminImpersonating: true,
+            activeTab: 'products',
+            activeSubScreen: null,
+            user: {
+              ...store.getState().user,
+              name: label,
+              designation: 'Demo Partner'
+            }
+          });
+          showToast(`Previewing ${label} (tap ← Admin to return)`, 'info', 3000);
         });
       });
     }
