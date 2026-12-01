@@ -618,7 +618,8 @@ export function openProfileDrawer() {
           <button type="button" id="prof-banners-btn" style="${itemStyle}"><span>Banners</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
         ` : ''}
 
-        <button type="button" id="prof-theme-btn" style="${itemStyle}border-bottom:none;"><span>Theme</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+        <button type="button" id="prof-theme-btn" style="${itemStyle}"><span>Theme</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+        <button type="button" id="prof-contact-btn" style="${itemStyle}border-bottom:none;"><span>Contact Us</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
 
         <button type="button" id="prof-logout-btn" style="width:100%;margin-top:18px;padding:11px;border-radius:8px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:13px;font-weight:600;cursor:pointer;text-align:center;">
           Logout
@@ -632,6 +633,7 @@ export function openProfileDrawer() {
       });
       document.getElementById('prof-saved-btn')?.addEventListener('click', openSavedItemsModal);
       document.getElementById('prof-theme-btn')?.addEventListener('click', openThemeModal);
+      document.getElementById('prof-contact-btn')?.addEventListener('click', openContactUsModal);
       document.getElementById('prof-customers-btn')?.addEventListener('click', () => {
         closeModal();
         store.navigate('about', 'customizer:customers');
@@ -908,6 +910,31 @@ function openThemeModal() {
         });
       });
     }
+  });
+}
+
+function openContactUsModal() {
+  openModal({
+    title: 'Contact Us',
+    content: `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="padding:12px;border:1px solid var(--border-subtle);border-radius:10px;">
+          <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Situs Pharmaceuticals</div>
+          <div style="font-size:12.5px;color:var(--text-muted);line-height:1.45;">
+            SSK Residency, Vinayaka Layout, near FCI Godown, Kadugodi, Bengaluru, Karnataka – 560067
+          </div>
+        </div>
+        <a href="tel:+918884743043" class="btn btn-primary btn-full" style="text-decoration:none;text-align:center;">
+          Call +91 88847 43043
+        </a>
+        <a href="https://wa.me/918884743043" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-full" style="text-decoration:none;text-align:center;">
+          WhatsApp +91 88847 43043
+        </a>
+        <a href="https://situspharma.online" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-full" style="text-decoration:none;text-align:center;">
+          Website: situspharma.online
+        </a>
+      </div>
+    `
   });
 }
 
