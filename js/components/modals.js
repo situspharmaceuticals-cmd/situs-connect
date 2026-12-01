@@ -616,7 +616,6 @@ export function openProfileDrawer() {
         ${isAdmin ? `
           <button type="button" id="prof-products-btn" style="${itemStyle}"><span>Manage Catalog</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
           <button type="button" id="prof-banners-btn" style="${itemStyle}"><span>Banners</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
-          <button type="button" id="prof-about-pay-btn" style="${itemStyle}"><span>About & Payment</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
         ` : ''}
 
         <button type="button" id="prof-theme-btn" style="${itemStyle}border-bottom:none;"><span>Theme</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
