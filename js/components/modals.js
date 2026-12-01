@@ -669,11 +669,6 @@ export function openProfileDrawer() {
       `}
 
       <div style="display:flex;flex-direction:column;">
-        ${isAdmin ? '' : `
-          <button type="button" id="prof-about-btn" style="${itemStyle}"><span>About</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
-          <button type="button" id="prof-saved-btn" style="${itemStyle}"><span>Saved (${state.savedProductIds.length})</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
-        `}
-
         ${isAdmin ? `
           <button type="button" id="prof-customers-btn" style="${itemStyle}"><span>Customers</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
           <button type="button" id="prof-demo-btn" style="${itemStyle}"><span>Demo</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>

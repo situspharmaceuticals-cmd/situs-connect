@@ -176,7 +176,14 @@ class AppStore {
   }
 
   getConfig() {
-    return deepMerge(deepClone(DEFAULT_SITE_CONFIG), this.state.configOverrides);
+    const merged = deepMerge(deepClone(DEFAULT_SITE_CONFIG), this.state.configOverrides);
+    if (this.state.userRole === 'customer') {
+      try {
+        const saved = localStorage.getItem('situs_customer_theme');
+        if (saved) merged.theme = { ...merged.theme, ...JSON.parse(saved) };
+      } catch {}
+    }
+    return merged;
   }
 
   subscribe(fn) {
