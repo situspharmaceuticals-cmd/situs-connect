@@ -760,7 +760,7 @@ function renderCatalogPanel(panel, state, config) {
   });
 
   panel.querySelectorAll('.cat-sp-add-prod').forEach((btn) => {
-    btn.addEventListener('click', () => openProductEditorModal(null, btn.dataset.spec));
+    btn.addEventListener('click', () => openAssignSpecialityProductsModal(btn.dataset.spec));
   });
 
   document.getElementById('cust-add-prod-btn')?.addEventListener('click', () => openProductEditorModal(null));
