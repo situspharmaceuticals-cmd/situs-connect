@@ -544,10 +544,48 @@ export function openCartModal() {
         document.getElementById('cart-checkout-btn')?.addEventListener('click', () => {
           const note = noteInput?.value || '';
           const deliveryDate = selectedSched === 'Custom' && dateInput?.value ? dateInput.value : selectedSched;
+          const curState = store.getState();
           const order = store.submitOrder(note, deliveryDate);
           closeModal();
           if (order) {
-            showToast(`Order ${order.id} scheduled (${deliveryDate})!`, 'success', 3400);
+            const partyName = curState.user?.designation && curState.user.designation !== 'Registered Pharmacy Partner'
+              ? `${curState.user.name} (${curState.user.designation})`
+              : (curState.user?.name || 'Customer');
+            const itemLines = (order.items || []).map((it, i) => {
+              const schemeTxt = it.scheme ? ` [Scheme ${it.scheme}]` : '';
+              return `${i + 1}. ${it.brandName} (${it.packing || ''}) - ${it.qty} ${it.unitType || 'Box'}${schemeTxt}`;
+            }).join('\n');
+            const waText = [
+              `*New Order - ${config.brand.appName}*`,
+              `Order ID: ${order.id}`,
+              `Party: ${partyName}`,
+              curState.user?.phone ? `Phone: ${curState.user.phone}` : '',
+              `Delivery: ${deliveryDate}`,
+              '',
+              `*Items:*`,
+              itemLines,
+              note ? `\nNote: ${note}` : ''
+            ].filter(Boolean).join('\n');
+            const waUrl = `https://wa.me/918884743043?text=${encodeURIComponent(waText)}`;
+
+            openModal({
+              title: 'Order Placed',
+              content: `
+                <div style="text-align:center;padding:6px 0 12px;">
+                  <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Order ${esc(order.id)} Confirmed</div>
+                  <div style="font-size:12.5px;color:var(--text-muted);">Saved in app (${esc(deliveryDate)}). Send order details directly on WhatsApp?</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-full" style="background:#25D366;border-color:#25D366;text-decoration:none;text-align:center;">
+                    Send Order on WhatsApp
+                  </a>
+                  <button type="button" id="order-done-close" class="btn btn-secondary btn-full">Done</button>
+                </div>
+              `,
+              onMount: () => {
+                document.getElementById('order-done-close')?.addEventListener('click', closeModal);
+              }
+            });
           }
         });
       }
