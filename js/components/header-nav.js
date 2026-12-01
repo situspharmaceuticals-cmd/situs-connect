@@ -93,6 +93,7 @@ export function renderHeaderAndNav() {
         </div>
       </div>
 
+      ${(state.userRole !== 'admin' || state.activeTab === 'home' || state.activeTab === 'products' || (state.activeTab === 'about' && ['customizer:catalog', 'customizer:products'].includes(state.activeSubTab))) ? `
       <div class="global-search-wrap">
         <span class="global-search-icon">${icon('search', 18)}</span>
         <input
@@ -112,6 +113,7 @@ export function renderHeaderAndNav() {
         </button>
         <div id="global-search-dropdown" class="search-dropdown" style="display:none;"></div>
       </div>
+      ` : ''}
     </div>
   `;
 
