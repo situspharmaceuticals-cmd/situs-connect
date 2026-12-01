@@ -12,7 +12,7 @@ import { renderCustomizerScreen } from './screens/customizer.js';
 import { showToast } from './components/toast.js';
 import { startAutoSync, syncFromCloud } from './supabase-sync.js';
 
-const APP_VERSION = 'v97';
+const APP_VERSION = 'v98';
 
 function updateInteractiveBg(pattern) {
   let canvas = document.getElementById('interactive-bg-canvas');
@@ -226,7 +226,7 @@ function renderLoginScreen(mainEl, config) {
               type="tel"
               inputmode="numeric"
               id="login-mobile"
-              placeholder="Enter number"
+              placeholder=""
               maxlength="14"
               style="flex:1;border:none;outline:none;background:transparent;padding:10px 4px;font-size:16px;font-weight:600;letter-spacing:0.03em;color:var(--text-primary);"
             />
@@ -239,11 +239,11 @@ function renderLoginScreen(mainEl, config) {
           Continue
         </button>
 
-        <div style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:14px;">
-          For new registration, <a href="https://wa.me/918884743043" target="_blank" rel="noopener noreferrer" style="color:var(--brand-primary);font-weight:700;text-decoration:underline;">contact direct on WhatsApp</a>
+        <div style="text-align:center;font-size:12.5px;margin-top:14px;">
+          <a href="https://wa.me/918884743043" target="_blank" rel="noopener noreferrer" style="color:var(--brand-primary);font-weight:700;text-decoration:underline;">WhatsApp</a>
         </div>
-        <div style="margin-top:14px;text-align:center;font-size:11px;color:var(--text-muted);font-weight:600;opacity:0.75;">
-          ${APP_VERSION} • Cloud Sync Active
+        <div style="margin-top:12px;text-align:center;font-size:11px;color:var(--text-muted);font-weight:600;opacity:0.75;">
+          ${APP_VERSION}
         </div>
       </div>
     </div>
@@ -268,8 +268,18 @@ function renderLoginScreen(mainEl, config) {
       res = store.loginWithMobile(phoneVal);
     }
     if (!res.ok) {
-      errEl.textContent = res.error;
+      if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+      errEl.innerHTML = `Number not registered. Contact on <a href="https://wa.me/918884743043" target="_blank" rel="noopener noreferrer" style="color:#B91C1C;font-weight:800;text-decoration:underline;">WhatsApp</a> for new registration.`;
       errEl.style.display = 'block';
+      errEl.style.animation = 'none';
+      void errEl.offsetWidth;
+      errEl.style.animation = 'loginErrShake 0.38s ease-in-out';
+      if (!document.getElementById('login-shake-style')) {
+        const st = document.createElement('style');
+        st.id = 'login-shake-style';
+        st.textContent = '@keyframes loginErrShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}';
+        document.head.appendChild(st);
+      }
       return;
     }
     showToast(
