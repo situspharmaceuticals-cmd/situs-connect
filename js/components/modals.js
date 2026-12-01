@@ -1134,20 +1134,37 @@ function openSavedItemsModal() {
     .sort((a, b) => (qtyByProd[b.id] || 0) - (qtyByProd[a.id] || 0));
 
   openModal({
-    title: `Most Ordered & Saved (${saved.length})`,
+    title: `Saved Items (${saved.length})`,
     content: saved.length === 0
       ? `<div class="empty-state" style="border:none;"><h3>No ordered items yet</h3><p>Products you order will appear here sorted by most ordered quantity.</p></div>`
-      : saved.map((p) => `
-        <div style="display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--border-subtle);border-radius:12px;margin-bottom:8px;">
-          <img src="${getProductPackagingSrc(p, config.brand.appName)}" alt="" style="width:48px;height:48px;object-fit:contain;" />
-          <div style="flex:1;min-width:0;">
-            <div style="font-size:13.5px;font-weight:700;">${esc(p.brandName)}</div>
-            <div style="font-size:11.5px;color:var(--text-muted);">${esc(p.composition)}</div>
-            ${qtyByProd[p.id] ? `<div style="font-size:11px;font-weight:700;color:var(--brand-primary);margin-top:2px;">Ordered: ${qtyByProd[p.id]} qty</div>` : ''}
-          </div>
-          <button type="button" class="btn btn-sm btn-secondary saved-add-btn" data-id="${esc(p.id)}">+ Add</button>
+      : `
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border-subtle);text-align:left;color:var(--text-muted);font-size:11px;">
+                <th style="padding:6px 4px;">Image</th>
+                <th style="padding:6px 6px;">Brand Name</th>
+                <th style="padding:6px 4px;text-align:center;">Qty</th>
+                <th style="padding:6px 4px;text-align:right;">Add</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${saved.map((p) => `
+                <tr style="border-bottom:1px solid var(--border-subtle);">
+                  <td style="padding:8px 4px;width:44px;">
+                    <img src="${getProductPackagingSrc(p, config.brand.appName)}" alt="" style="width:36px;height:36px;object-fit:contain;border-radius:6px;background:#F8FAFC;" />
+                  </td>
+                  <td style="padding:8px 6px;font-weight:700;color:var(--text-primary);">${esc(p.brandName)}</td>
+                  <td style="padding:8px 4px;text-align:center;font-weight:600;color:var(--brand-primary);">${qtyByProd[p.id] || '—'}</td>
+                  <td style="padding:8px 4px;text-align:right;">
+                    <button type="button" class="btn btn-sm btn-secondary saved-add-btn" data-id="${esc(p.id)}" style="padding:4px 10px;font-size:11.5px;">+ Add</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
         </div>
-      `).join(''),
+      `,
     onMount: () => {
       document.querySelectorAll('.saved-add-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
