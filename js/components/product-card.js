@@ -55,9 +55,10 @@ export function renderProductCardHtml(product, { state, config }) {
   }
 
   let cornerBadge = '';
-  if (product.outOfStock) cornerBadge = '<span class="badge" style="background:#FEE2E2;color:#DC2626;">OUT OF STOCK</span>';
-  else if (product.isNew) cornerBadge = '<span class="badge badge-new">NEW</span>';
-  else if (product.isUpcoming) cornerBadge = '<span class="badge badge-upcoming">UPCOMING</span>';
+  const tagStyle = 'font-size:8.5px;padding:1px 5px;border-radius:4px;line-height:1.2;letter-spacing:0.02em;';
+  if (product.outOfStock) cornerBadge = `<span class="badge" style="${tagStyle}background:#FEE2E2;color:#DC2626;">OUT OF STOCK</span>`;
+  else if (product.isNew) cornerBadge = `<span class="badge badge-new" style="${tagStyle}">NEW</span>`;
+  else if (product.isUpcoming) cornerBadge = `<span class="badge badge-upcoming" style="${tagStyle}">UPCOMING</span>`;
 
   return `
     <article class="product-card" data-product-card="${esc(product.id)}">
