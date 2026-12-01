@@ -718,12 +718,35 @@ export function openProfileDrawer() {
         store.navigate('about', 'customizer:about');
       });
       document.getElementById('prof-logout-btn')?.addEventListener('click', () => {
+        if (navigator.vibrate) navigator.vibrate([40, 30, 40]);
         openModal({
-          title: 'Confirm Logout',
-          content: `<p style="margin:4px 0 8px;font-size:14px;color:var(--text-secondary);">Are you sure you want to logout?</p>`,
+          title: '',
+          content: `
+            <style>
+              @keyframes logoutShake {
+                0%, 100% { transform: translateX(0); }
+                20% { transform: translateX(-6px) rotate(-1deg); }
+                40% { transform: translateX(6px) rotate(1deg); }
+                60% { transform: translateX(-4px); }
+                80% { transform: translateX(4px); }
+              }
+              .logout-shake-wrap {
+                animation: logoutShake 0.42s ease-in-out;
+                text-align: center;
+                padding: 8px 4px 4px;
+              }
+            </style>
+            <div class="logout-shake-wrap">
+              <div style="width:52px;height:52px;border-radius:50%;background:#FEE2E2;color:#DC2626;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              </div>
+              <div style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Confirm Logout</div>
+              <p style="margin:0;font-size:13px;color:var(--text-muted);">Are you sure you want to sign out of your account?</p>
+            </div>
+          `,
           footer: `
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              <button type="button" class="btn btn-outline" id="logout-cancel-btn">Back</button>
+              <button type="button" class="btn btn-secondary" id="logout-cancel-btn">Stay</button>
               <button type="button" class="btn btn-danger" id="logout-confirm-btn">Yes, Logout</button>
             </div>
           `,
@@ -732,6 +755,7 @@ export function openProfileDrawer() {
               openProfileDrawer();
             });
             document.getElementById('logout-confirm-btn')?.addEventListener('click', () => {
+              if (navigator.vibrate) navigator.vibrate(25);
               closeModal();
               store.setState({ isLoggedIn: false, activeSubScreen: null, adminImpersonating: false });
               showToast('Signed out cleanly', 'info');
