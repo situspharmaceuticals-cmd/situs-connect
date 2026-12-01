@@ -517,34 +517,6 @@ class AppStore {
       return { ok: true, role: 'admin' };
     }
 
-    const demoCustomerTypes = {
-      '0001': { type: 'presentation', name: 'Demo Presentation' },
-      '0002': { type: 'scheme', name: 'Demo Scheme' },
-      '0003': { type: 'net_rate', name: 'Demo Net Rate' }
-    };
-    if (demoCustomerTypes[trimmed]) {
-      const demo = demoCustomerTypes[trimmed];
-      this.setState({
-        isLoggedIn: true,
-        userRole: 'customer',
-        customerType: demo.type,
-        currentCustomerId: `demo-${trimmed}`,
-        activeTab: 'products',
-        activeSubScreen: null,
-        user: {
-          name: demo.name,
-          designation: 'Demo Partner',
-          territory: '',
-          division: config.brand.appName,
-          email: '',
-          phone: trimmed,
-          empId: 'Demo',
-          avatarUrl: ''
-        }
-      });
-      return { ok: true, role: 'customer' };
-    }
-
     const num = normalizePhone(rawPhone);
     if (num.length < 10) {
       return { ok: false, error: 'Please enter a valid 10-digit mobile number.' };
