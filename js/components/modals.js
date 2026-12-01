@@ -457,13 +457,17 @@ export function openCartModal() {
             <div style="flex:1;min-width:0;">
               <div style="font-size:13.5px;font-weight:700;">${esc(p.brandName)}</div>
               <div style="font-size:11.5px;color:var(--text-muted);">${esc(p.packing)}</div>
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px;">
-                <span class="badge badge-gst" style="font-size:10.5px;">${entry.qty} ${esc(entry.unitType)}</span>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                <div style="display:inline-flex;align-items:center;border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden;background:#F8FAFC;">
+                  <button type="button" class="cart-qty-dec" data-idx="${idx}" aria-label="Decrease quantity" style="width:26px;height:26px;border:none;background:transparent;font-size:15px;font-weight:700;color:var(--text-primary);cursor:pointer;">−</button>
+                  <span style="padding:0 8px;font-size:11.5px;font-weight:700;color:var(--text-primary);">${entry.qty} ${esc(entry.unitType)}</span>
+                  <button type="button" class="cart-qty-inc" data-idx="${idx}" aria-label="Increase quantity" style="width:26px;height:26px;border:none;background:transparent;font-size:15px;font-weight:700;color:var(--text-primary);cursor:pointer;">+</button>
+                </div>
                 ${itemScheme ? `<span class="badge badge-new" style="font-size:10.5px;font-weight:800;">Scheme ${esc(itemScheme)} × ${entry.qty}</span>` : ''}
               </div>
             </div>
-            <button type="button" class="btn btn-sm btn-danger cart-remove-btn" data-idx="${idx}" data-qty="${entry.qty}" aria-label="Remove" style="padding:6px 10px;font-size:11.5px;flex-shrink:0;">
-              Delete
+            <button type="button" class="btn btn-sm btn-danger cart-remove-btn" data-idx="${idx}" data-qty="${entry.qty}" aria-label="Remove" style="padding:7px 9px;flex-shrink:0;">
+              ${icon('trash', 15)}
             </button>
           </div>
         `;
@@ -502,6 +506,18 @@ export function openCartModal() {
           store.clearCart();
           showToast('Cart cleared', 'info');
           renderCartContent();
+        });
+        document.querySelectorAll('.cart-qty-dec').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            store.updateCartItemQty(Number(btn.dataset.idx), -1);
+            renderCartContent();
+          });
+        });
+        document.querySelectorAll('.cart-qty-inc').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            store.updateCartItemQty(Number(btn.dataset.idx), 1);
+            renderCartContent();
+          });
         });
         document.querySelectorAll('.cart-remove-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
