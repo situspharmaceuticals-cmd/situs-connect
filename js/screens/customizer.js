@@ -24,6 +24,7 @@ function readFileAsDataUrl(file) {
 }
 
 let activeCustTab = 'catalog';
+let activeCatalogSubTab = 'list';
 
 export function renderCustomizerScreen(container, initialTab = null) {
   if (initialTab) activeCustTab = initialTab;
@@ -34,7 +35,8 @@ export function renderCustomizerScreen(container, initialTab = null) {
     customers: 'Customers',
     brand: 'Brand & Theme',
     home: 'Banners',
-    catalog: 'Products & Specialities',
+    catalog: 'Manage Catalog',
+    products: 'Manage Catalog',
     specialities: 'Specialities',
     about: 'About & Payment',
     export: 'GitHub & Hostinger'
@@ -43,7 +45,7 @@ export function renderCustomizerScreen(container, initialTab = null) {
   container.innerHTML = `
     <div class="subscreen-bar">
       <button type="button" class="subscreen-back-btn" id="cust-back-btn">${icon('back', 16)} Back</button>
-      <h2 class="subscreen-title">${esc(titles[activeCustTab] || 'Products')}</h2>
+      <h2 class="subscreen-title">${esc(titles[activeCustTab] || 'Manage Catalog')}</h2>
     </div>
 
     <div id="cust-panel-host"></div>
@@ -530,89 +532,114 @@ function renderCatalogPanel(panel, state, config) {
   const specs = config.specialities || [];
   const products = state.products || [];
 
-  panel.innerHTML = `
-    <div class="card service-panel" style="margin-bottom:14px;">
-      <h3 class="section-title" style="margin-bottom:10px;">Add New Speciality</h3>
-      <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:10px;">
-        <div class="form-group">
-          <label class="form-label">Speciality Name</label>
-          <input type="text" id="cat-sp-name" class="form-control" placeholder="e.g. Hepatology" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Accent Color</label>
-          <input type="color" id="cat-sp-color" class="form-control" value="#0D47A1" style="height:42px;padding:4px;" />
-        </div>
-      </div>
-      <button type="button" id="cat-sp-add-btn" class="btn btn-primary btn-full">+ Add Speciality</button>
-    </div>
+  const subTabs = [
+    { id: 'list', label: 'Product List' },
+    { id: 'specs', label: 'Specialities' },
+    { id: 'divs', label: 'Divisions' },
+    { id: 'bulk', label: 'Bulk Upload' }
+  ];
 
-    <div class="card service-panel" style="margin-bottom:14px;">
-      <h3 class="section-title" style="margin-bottom:10px;">Speciality Categories (${specs.length})</h3>
-      <div style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;">
-        ${specs.map((sp, idx) => {
-          const count = products.filter((p) => (p.specialities || []).includes(sp.name)).length;
-          return `
-            <div style="padding:10px 12px;border:1px solid var(--border-subtle);border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <div style="min-width:0;">
-                <div style="font-size:13.5px;font-weight:700;color:${esc(sp.color || 'var(--text-primary)')};">${esc(sp.name)}</div>
-                <div style="font-size:11.5px;color:var(--text-muted);">${count} item${count === 1 ? '' : 's'}</div>
-              </div>
-              <div style="display:flex;gap:6px;flex-shrink:0;">
-                <button type="button" class="btn btn-sm btn-primary cat-sp-add-prod" data-spec="${esc(sp.name)}" aria-label="Add to ${esc(sp.name)}" title="Add to ${esc(sp.name)}" style="min-width:34px;font-weight:800;font-size:16px;padding:4px 10px;">+</button>
-                <button type="button" class="btn btn-sm btn-danger cat-sp-del" data-idx="${idx}">${icon('trash', 14)}</button>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    </div>
-
-    <div class="card service-panel" style="margin-bottom:14px;">
-      <div class="section-header">
-        <h3 class="section-title">All Products (${state.products.length})</h3>
-        <button type="button" id="cust-add-prod-btn" class="btn btn-sm btn-primary" style="min-width:34px;font-weight:800;font-size:16px;padding:4px 10px;">+</button>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;">
-        ${state.products.map((p) => `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid var(--border-subtle);border-radius:10px;">
-            <div style="min-width:0;">
-              <div style="font-size:13.5px;font-weight:700;">${esc(p.brandName)}</div>
-              <div style="font-size:11px;color:var(--text-muted);">${esc(p.form)} • ${esc(p.packing)} • MRP ${esc(config.brand.currency)}${p.mrp}</div>
-            </div>
-            <div style="display:flex;gap:6px;flex-shrink:0;">
-              <button type="button" class="btn btn-sm btn-secondary cust-edit-prod" data-id="${esc(p.id)}">Edit</button>
-              <button type="button" class="btn btn-sm btn-danger cust-del-prod" data-id="${esc(p.id)}">${icon('trash', 13)}</button>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    </div>
-
-    <div class="card service-panel" style="margin-bottom:14px;">
-      <h3 class="section-title" style="margin-bottom:10px;">Divisions</h3>
-      <div class="form-group">
-        <label class="form-label">Divisions (comma-separated)</label>
-        <input type="text" id="cust-divs" class="form-control" value="${esc(config.divisions.join(', '))}" />
-      </div>
-      <button type="button" id="save-lists-btn" class="btn btn-primary btn-sm">Update Divisions</button>
-    </div>
-
-    <div class="card service-panel" style="margin-bottom:14px;">
-      <h3 class="section-title" style="margin-bottom:6px;">Bulk Upload Products (CSV)</h3>
-      <p style="margin:0 0 10px;font-size:12px;color:var(--text-muted);line-height:1.4;">
-        Upload a CSV file to add or update multiple products at once.
-      </p>
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        <button type="button" id="bulk-csv-template" class="btn btn-secondary btn-full">
-          ${icon('download', 15)} Download CSV Template
-        </button>
-        <label class="btn btn-primary btn-full" style="cursor:pointer;">
-          ${icon('upload', 15)} Upload Products CSV
-          <input type="file" id="bulk-csv-file" accept=".csv,text/csv" style="display:none;" />
-        </label>
-      </div>
+  const subMenuHtml = `
+    <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px;">
+      ${subTabs.map((t) => {
+        const active = activeCatalogSubTab === t.id;
+        return `<button type="button" class="cat-subtab-btn" data-subtab="${t.id}" style="flex:1;white-space:nowrap;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid ${active ? 'var(--brand-primary)' : 'var(--border-subtle)'};background:${active ? 'var(--brand-primary)' : 'var(--surface-card)'};color:${active ? '#fff' : 'var(--text-primary)'};cursor:pointer;">${t.label}</button>`;
+      }).join('')}
     </div>
   `;
+
+  let bodyHtml = '';
+  if (activeCatalogSubTab === 'list') {
+    bodyHtml = `
+      <div class="card service-panel" style="margin-bottom:14px;">
+        <div class="section-header">
+          <h3 class="section-title" style="font-size:14px;">Products (${products.length})</h3>
+          <button type="button" id="cust-add-prod-btn" class="btn btn-sm btn-primary" style="min-width:32px;font-weight:700;font-size:15px;padding:3px 10px;">+</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;max-height:480px;overflow-y:auto;">
+          ${products.map((p) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border-subtle);border-radius:8px;">
+              <div style="min-width:0;">
+                <div style="font-size:13px;font-weight:600;color:var(--text-primary);">${esc(p.brandName)}</div>
+                <div style="font-size:11px;color:var(--text-muted);">${esc(p.form)} • ${esc(p.packing)} • MRP ${esc(config.brand.currency)}${p.mrp}</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-shrink:0;">
+                <button type="button" class="btn btn-sm btn-secondary cust-edit-prod" data-id="${esc(p.id)}" style="font-size:12px;padding:4px 10px;">Edit</button>
+                <button type="button" class="btn btn-sm btn-danger cust-del-prod" data-id="${esc(p.id)}">${icon('trash', 13)}</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if (activeCatalogSubTab === 'specs') {
+    bodyHtml = `
+      <div class="card service-panel" style="margin-bottom:12px;">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="text" id="cat-sp-name" class="form-control" placeholder="New speciality name" style="font-size:13px;" />
+          <button type="button" id="cat-sp-add-btn" class="btn btn-primary btn-sm" style="white-space:nowrap;">+ Add</button>
+        </div>
+      </div>
+      <div class="card service-panel" style="margin-bottom:14px;">
+        <h3 class="section-title" style="font-size:14px;margin-bottom:8px;">Specialities (${specs.length})</h3>
+        <div style="display:flex;flex-direction:column;gap:6px;max-height:420px;overflow-y:auto;">
+          ${specs.map((sp, idx) => {
+            const count = products.filter((p) => (p.specialities || []).includes(sp.name)).length;
+            return `
+              <div style="padding:8px 10px;border:1px solid var(--border-subtle);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div style="min-width:0;">
+                  <div style="font-size:13px;font-weight:600;color:var(--text-primary);">${esc(sp.name)}</div>
+                  <div style="font-size:11px;color:var(--text-muted);">${count} item${count === 1 ? '' : 's'}</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-shrink:0;">
+                  <button type="button" class="btn btn-sm btn-secondary cat-sp-add-prod" data-spec="${esc(sp.name)}" title="Add to ${esc(sp.name)}" style="min-width:30px;font-weight:700;font-size:14px;padding:3px 9px;">+</button>
+                  <button type="button" class="btn btn-sm btn-danger cat-sp-del" data-idx="${idx}">${icon('trash', 13)}</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  } else if (activeCatalogSubTab === 'divs') {
+    bodyHtml = `
+      <div class="card service-panel" style="margin-bottom:14px;">
+        <h3 class="section-title" style="font-size:14px;margin-bottom:8px;">Divisions</h3>
+        <div class="form-group">
+          <label class="form-label" style="font-size:12px;">Divisions (comma-separated)</label>
+          <input type="text" id="cust-divs" class="form-control" value="${esc(config.divisions.join(', '))}" style="font-size:13px;" />
+        </div>
+        <button type="button" id="save-lists-btn" class="btn btn-primary btn-sm">Update Divisions</button>
+      </div>
+    `;
+  } else {
+    bodyHtml = `
+      <div class="card service-panel" style="margin-bottom:14px;">
+        <h3 class="section-title" style="font-size:14px;margin-bottom:6px;">Bulk Upload Products (CSV)</h3>
+        <p style="margin:0 0 10px;font-size:12px;color:var(--text-muted);line-height:1.4;">
+          Download the CSV template, fill in your products, and upload it to add or update items in bulk.
+        </p>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button type="button" id="bulk-csv-template" class="btn btn-secondary btn-full" style="font-size:13px;">
+            ${icon('download', 15)} Download CSV Template
+          </button>
+          <label class="btn btn-primary btn-full" style="cursor:pointer;font-size:13px;">
+            ${icon('upload', 15)} Upload Products CSV
+            <input type="file" id="bulk-csv-file" accept=".csv,text/csv" style="display:none;" />
+          </label>
+        </div>
+      </div>
+    `;
+  }
+
+  panel.innerHTML = subMenuHtml + bodyHtml;
+
+  panel.querySelectorAll('.cat-subtab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeCatalogSubTab = btn.dataset.subtab;
+      renderCatalogPanel(panel, store.getState(), store.getConfig());
+    });
+  });
 
   document.getElementById('bulk-csv-template')?.addEventListener('click', () => {
     const header = 'brandName,composition,packing,form,division,speciality,mrp,ptr,gst,scheme,netRate,indications,outOfStock';
