@@ -12,7 +12,7 @@ import { renderCustomizerScreen } from './screens/customizer.js';
 import { showToast } from './components/toast.js';
 import { startAutoSync, syncFromCloud } from './supabase-sync.js';
 
-const APP_VERSION = 'v98';
+const APP_VERSION = 'v99';
 
 function updateInteractiveBg(pattern) {
   let canvas = document.getElementById('interactive-bg-canvas');
@@ -239,10 +239,7 @@ function renderLoginScreen(mainEl, config) {
           Continue
         </button>
 
-        <div style="text-align:center;font-size:12.5px;margin-top:14px;">
-          <a href="https://wa.me/918884743043" target="_blank" rel="noopener noreferrer" style="color:var(--brand-primary);font-weight:700;text-decoration:underline;">WhatsApp</a>
-        </div>
-        <div style="margin-top:12px;text-align:center;font-size:11px;color:var(--text-muted);font-weight:600;opacity:0.75;">
+        <div style="margin-top:14px;text-align:center;font-size:11px;color:var(--text-muted);font-weight:600;opacity:0.75;">
           ${APP_VERSION}
         </div>
       </div>
