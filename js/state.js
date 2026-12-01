@@ -511,7 +511,7 @@ class AppStore {
     const trimmed = String(rawPhone || '').trim();
     const config = this.getConfig();
 
-    if (trimmed === '0000') {
+    if (trimmed === '9900') {
       this.setState({
         isLoggedIn: true,
         userRole: 'admin',
