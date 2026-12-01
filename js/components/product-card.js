@@ -36,7 +36,7 @@ export function renderProductCardHtml(product, { state, config }) {
     } else if (custType === 'scheme') {
       priceLabel = 'PTR';
       priceValue = `${cur}${ptrPrice}`;
-      schemeBadgeHtml = `<span class="badge badge-new" style="font-size:11px;font-weight:700;padding:3px 10px;margin-top:5px;display:inline-block;border-radius:6px;">Scheme ${esc(schemeLabel)}</span>`;
+      schemeBadgeHtml = `<span style="font-size:11.5px;font-weight:700;color:var(--brand-primary);margin-top:4px;display:inline-block;">${esc(schemeLabel)}</span>`;
     } else {
       priceLabel = 'PTR';
       priceValue = `${cur}${ptrPrice}`;
