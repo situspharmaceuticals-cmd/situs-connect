@@ -103,7 +103,7 @@ export function renderProductCardHtml(product, { state, config }) {
         `}
         ${product.outOfStock
           ? `<button type="button" class="btn-add-soft" disabled style="width:100%;opacity:0.55;cursor:not-allowed;background:#F3F4F6;color:#6B7280;border-color:#E5E7EB;">Out of Stock</button>`
-          : `<button type="button" class="btn-add-soft" data-add-prod="${esc(product.id)}" style="width:100%;">+ Add</button>`}
+          : `<button type="button" class="btn-add-soft" data-add-prod="${esc(product.id)}" style="width:100%;background:rgba(255,255,255,0.28);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(148,163,184,0.35);box-shadow:0 4px 16px rgba(15,23,42,0.06);color:var(--brand-primary);font-weight:700;">+ Add</button>`}
       </div>
     </article>
   `;
