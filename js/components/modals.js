@@ -586,7 +586,7 @@ export function openCartModal() {
                   <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-full" style="background:#25D366;border-color:#25D366;text-decoration:none;text-align:center;">
                     Send Order on WhatsApp
                   </a>
-                  <button type="button" id="order-done-close" class="btn btn-full" style="background:rgba(255,255,255,0.28);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(148,163,184,0.35);box-shadow:0 4px 16px rgba(15,23,42,0.06);color:var(--text-primary);font-weight:600;">Exit</button>
+                  <button type="button" id="order-done-close" class="btn btn-full" style="background:linear-gradient(180deg,rgba(255,255,255,0.18) 0%,rgba(255,255,255,0.08) 100%);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);border:1px solid rgba(255,255,255,0.65);box-shadow:0 8px 28px rgba(15,23,42,0.06),inset 0 1px 0 rgba(255,255,255,0.85);color:var(--text-primary);font-weight:600;">Exit</button>
                 </div>
               `,
               onMount: () => {
