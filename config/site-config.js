@@ -63,7 +63,7 @@ export const DEFAULT_SITE_CONFIG = {
   services: [
     { id: 'certificates', label: 'Certificates', icon: 'award', color: '#DB2777', bg: '#FCE7F3', enabled: true },
     { id: 'reminder-cards', label: 'Reminder Cards', icon: 'cards', color: '#D97706', bg: '#FEF3C7', enabled: true },
-    { id: 'doctors', label: 'Customers', icon: 'stethoscope', color: '#16A34A', bg: '#DCFCE7', enabled: true },
+    { id: 'doctors', label: 'Customers', icon: 'stethoscope', color: '#16A34A', bg: '#DCFCE7', enabled: false },
     { id: 'visiting-card', label: 'Visiting Card', icon: 'idCard', color: '#0D9488', bg: '#CCFBF1', enabled: true },
     { id: 'visits', label: 'Visits', icon: 'mapPin', color: '#7C3AED', bg: '#EDE9FE', enabled: true },
     { id: 'announcements', label: 'Announcements', icon: 'megaphone', color: '#EA580C', bg: '#FFEDD5', enabled: false }
