@@ -568,7 +568,6 @@ export function openCartModal() {
               `*New Order*`,
               `Order ID: ${order.id}`,
               `Party: ${partyName}`,
-              curState.user?.phone ? `Phone: ${curState.user.phone}` : '',
               `Delivery: ${deliveryDate}`,
               '',
               tableBlock,
