@@ -789,6 +789,61 @@ function renderCatalogPanel(panel, state, config) {
   });
 }
 
+function openAssignSpecialityProductsModal(specName) {
+  const allProducts = store.getState().products || [];
+  openModal({
+    title: `Products in ${specName}`,
+    content: `
+      <div class="form-group" style="margin-bottom:10px;">
+        <input type="search" id="sp-assign-search" class="form-control" placeholder="Search product or composition..." style="font-size:13px;" />
+      </div>
+      <div id="sp-assign-list" style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;">
+        ${allProducts.map((p) => {
+          const checked = (p.specialities || []).includes(specName);
+          return `
+            <label class="sp-assign-row" data-search="${esc((p.brandName + ' ' + p.composition).toLowerCase())}" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border-subtle);border-radius:8px;cursor:pointer;">
+              <input type="checkbox" class="sp-assign-cb" value="${esc(p.id)}" ${checked ? 'checked' : ''} />
+              <div style="min-width:0;">
+                <div style="font-size:13px;font-weight:600;color:var(--text-primary);">${esc(p.brandName)}</div>
+                <div style="font-size:11px;color:var(--text-muted);">${esc(p.composition)}</div>
+              </div>
+            </label>
+          `;
+        }).join('')}
+      </div>
+    `,
+    footer: `<button type="button" id="sp-assign-save" class="btn btn-primary btn-full">Save</button>`,
+    onMount: () => {
+      document.getElementById('sp-assign-search')?.addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('#sp-assign-list .sp-assign-row').forEach((row) => {
+          row.style.display = !q || row.dataset.search.includes(q) ? 'flex' : 'none';
+        });
+      });
+
+      document.getElementById('sp-assign-save')?.addEventListener('click', () => {
+        const selectedIds = new Set(
+          Array.from(document.querySelectorAll('#sp-assign-list .sp-assign-cb:checked')).map((cb) => cb.value)
+        );
+        const nextProducts = (store.getState().products || []).map((p) => {
+          const curSpecs = Array.isArray(p.specialities) ? [...p.specialities] : [];
+          const has = curSpecs.includes(specName);
+          if (selectedIds.has(p.id) && !has) {
+            return { ...p, specialities: [...curSpecs, specName] };
+          }
+          if (!selectedIds.has(p.id) && has) {
+            return { ...p, specialities: curSpecs.filter((s) => s !== specName) };
+          }
+          return p;
+        });
+        store.setProducts(nextProducts);
+        closeModal();
+        showToast(`Updated products for "${specName}"`, 'success');
+      });
+    }
+  });
+}
+
 function openProductEditorModal(existingProd, defaultSpec = null) {
   const config = store.getConfig();
   const isEdit = Boolean(existingProd);
