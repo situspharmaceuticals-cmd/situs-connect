@@ -1135,9 +1135,9 @@ function openSavedItemsModal() {
     .sort((a, b) => (qtyByProd[b.id] || 0) - (qtyByProd[a.id] || 0));
 
   openModal({
-    title: `Saved Items (${saved.length})`,
+    title: `Favorites (${saved.length})`,
     content: saved.length === 0
-      ? `<div class="empty-state" style="border:none;"><h3>No ordered items yet</h3><p>Products you order will appear here sorted by most ordered quantity.</p></div>`
+      ? `<div class="empty-state" style="border:none;"><h3>No favorites yet</h3><p>Products you order or save will appear here.</p></div>`
       : `
         <div style="overflow-x:auto;">
           <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
@@ -1145,7 +1145,6 @@ function openSavedItemsModal() {
               <tr style="border-bottom:1px solid var(--border-subtle);text-align:left;color:var(--text-muted);font-size:11px;">
                 <th style="padding:6px 4px;">Image</th>
                 <th style="padding:6px 6px;">Brand Name</th>
-                <th style="padding:6px 4px;text-align:center;">Qty</th>
                 <th style="padding:6px 4px;text-align:right;">Add</th>
               </tr>
             </thead>
@@ -1156,7 +1155,6 @@ function openSavedItemsModal() {
                     <img src="${getProductPackagingSrc(p, config.brand.appName)}" alt="" style="width:36px;height:36px;object-fit:contain;border-radius:6px;background:#F8FAFC;" />
                   </td>
                   <td style="padding:8px 6px;font-weight:700;color:var(--text-primary);">${esc(p.brandName)}</td>
-                  <td style="padding:8px 4px;text-align:center;font-weight:600;color:var(--brand-primary);">${qtyByProd[p.id] || '—'}</td>
                   <td style="padding:8px 4px;text-align:right;">
                     <button type="button" class="btn btn-sm btn-secondary saved-add-btn" data-id="${esc(p.id)}" style="padding:4px 10px;font-size:11.5px;">+ Add</button>
                   </td>
