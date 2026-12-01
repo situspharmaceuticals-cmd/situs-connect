@@ -244,23 +244,14 @@ export function openProductDetailModal(productId) {
         ${(prod.specialities || []).map((s) => `<span class="chip" style="padding:4px 10px;font-size:11px;">${esc(s)}</span>`).join('')}
       </div>
     `,
-    footer: isCustomer ? `
+    footer: `
       <button type="button" class="btn btn-primary btn-full" id="detail-add-btn">+ Add to Cart</button>
-    ` : `
-      <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:10px;">
-        <button type="button" class="btn btn-secondary" id="detail-visual-btn">${icon('presentation', 16)} Visual Aid</button>
-        <button type="button" class="btn btn-primary" id="detail-add-btn">+ Add to Cart</button>
-      </div>
     `,
     onMount: () => {
       document.getElementById('detail-save-btn')?.addEventListener('click', (e) => {
         const nowSaved = store.toggleSavedProduct(prod.id);
         e.currentTarget.classList.toggle('saved', nowSaved);
         showToast(nowSaved ? 'Saved to bookmarks' : 'Removed from saved items', 'info');
-      });
-      document.getElementById('detail-visual-btn')?.addEventListener('click', () => {
-        closeModal();
-        store.navigate('visuals', `focus:${prod.id}`);
       });
       document.getElementById('detail-add-btn')?.addEventListener('click', () => {
         closeModal();

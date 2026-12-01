@@ -79,7 +79,6 @@ export function renderHomeScreen(container) {
       <section>
         <div class="section-header" style="margin-bottom:8px;">
           <h2 class="section-title" style="font-size:15px;">Field Force Services</h2>
-          <button type="button" class="section-see-all" id="home-see-all-services">See all ${icon('chevronRight', 13)}</button>
         </div>
         <div class="services-grid">
           ${activeServices.slice(0, 6).map((s) => `
@@ -181,31 +180,6 @@ export function renderHomeScreen(container) {
   // Service Tiles
   container.querySelectorAll('[data-service-id]').forEach((btn) => {
     btn.addEventListener('click', () => store.openService(btn.dataset.serviceId));
-  });
-
-  // All Services Modal
-  document.getElementById('home-see-all-services')?.addEventListener('click', () => {
-    openModal({
-      title: `All ${config.brand.appName} Services`,
-      content: `
-        <div class="services-grid" style="grid-template-columns:repeat(2,1fr);">
-          ${activeServices.map((s) => `
-            <button type="button" class="service-tile modal-svc-btn" data-svc="${esc(s.id)}">
-              <div class="service-icon-box" style="background:${esc(s.bg)};color:${esc(s.color)};">${icon(s.icon, 24)}</div>
-              <span class="service-tile-label">${esc(s.label)}</span>
-            </button>
-          `).join('')}
-        </div>
-      `,
-      onMount: () => {
-        document.querySelectorAll('.modal-svc-btn').forEach((b) => {
-          b.addEventListener('click', () => {
-            closeModal();
-            store.openService(b.dataset.svc);
-          });
-        });
-      }
-    });
   });
 
   // Product Carousel "See all >"
