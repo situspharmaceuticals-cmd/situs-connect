@@ -36,7 +36,7 @@ export function renderProductCardHtml(product, { state, config }) {
     } else if (custType === 'scheme') {
       priceLabel = 'PTR';
       priceValue = `${cur}${ptrPrice}`;
-      schemeBadgeHtml = `<span class="badge badge-new" style="font-size:10px;padding:2px 7px;margin-top:3px;display:inline-block;">Scheme ${esc(schemeLabel)}</span>`;
+      schemeBadgeHtml = `<span class="badge badge-new" style="font-size:11px;font-weight:700;padding:3px 10px;margin-top:5px;display:inline-block;border-radius:6px;">Scheme ${esc(schemeLabel)}</span>`;
     } else {
       priceLabel = 'PTR';
       priceValue = `${cur}${ptrPrice}`;
@@ -79,14 +79,12 @@ export function renderProductCardHtml(product, { state, config }) {
         ${isCustomer ? `
           <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:6px;width:100%;">
             <div class="product-mrp-wrap">
-              <span class="product-mrp-label">${custType === 'net_rate' ? 'Net Rate' : custType === 'scheme' ? 'Scheme' : 'PTR'}</span>
-              ${custType === 'scheme'
-                ? `<span class="badge badge-new" style="font-size:12px;font-weight:800;padding:3px 9px;border-radius:8px;">${esc(schemeLabel)}</span>`
-                : `<span class="product-mrp" style="color:var(--brand-primary);">${esc(custType === 'net_rate' ? `${cur}${netPrice}` : `${cur}${ptrPrice}`)}</span>`}
-            </div>
-            <div class="product-mrp-wrap" style="text-align:right;align-items:flex-end;">
               <span class="product-mrp-label">MRP</span>
               <span class="product-mrp">${esc(cur + product.mrp)}</span>
+            </div>
+            <div class="product-mrp-wrap" style="text-align:right;align-items:flex-end;">
+              <span class="product-mrp-label">${custType === 'net_rate' ? 'Net Rate' : 'PTR'}</span>
+              <span class="product-mrp" style="color:var(--brand-primary);">${esc(custType === 'net_rate' ? `${cur}${netPrice}` : `${cur}${ptrPrice}`)}</span>
             </div>
           </div>
         ` : `
