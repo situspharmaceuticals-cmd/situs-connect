@@ -60,7 +60,7 @@ export function renderCustomizerScreen(container, initialTab = null) {
   else if (activeCustTab === 'catalog') renderCatalogPanel(panel, state, config);
   else if (activeCustTab === 'specialities') renderSpecialitiesPanel(panel, state, config);
   else if (activeCustTab === 'about') renderAboutPayPanel(panel, config);
-  else renderExportPanel(panel);
+  else renderCatalogPanel(panel, state, config);
 }
 
 /* ================================================================
@@ -596,7 +596,120 @@ function renderCatalogPanel(panel, state, config) {
       </div>
       <button type="button" id="save-lists-btn" class="btn btn-primary btn-sm">Update Divisions</button>
     </div>
+
+    <div class="card service-panel" style="margin-bottom:14px;">
+      <h3 class="section-title" style="margin-bottom:6px;">Bulk Upload Products (CSV)</h3>
+      <p style="margin:0 0 10px;font-size:12px;color:var(--text-muted);line-height:1.4;">
+        Upload a CSV file to add or update multiple products at once.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" id="bulk-csv-template" class="btn btn-secondary btn-full">
+          ${icon('download', 15)} Download CSV Template
+        </button>
+        <label class="btn btn-primary btn-full" style="cursor:pointer;">
+          ${icon('upload', 15)} Upload Products CSV
+          <input type="file" id="bulk-csv-file" accept=".csv,text/csv" style="display:none;" />
+        </label>
+      </div>
+    </div>
   `;
+
+  document.getElementById('bulk-csv-template')?.addEventListener('click', () => {
+    const header = 'brandName,composition,packing,form,division,speciality,mrp,ptr,gst,scheme,netRate,indications,outOfStock';
+    const sample = '"SITUCIP-500","Ciprofloxacin 500mg","10x10","Tablet","Situs Main","General Medicine",120,91.43,5,"10+10",50.29,"Bacterial infections",false';
+    triggerBlobDownload(new Blob([`${header}\n${sample}\n`], { type: 'text/csv;charset=utf-8;' }), 'situs-products-template.csv');
+    showToast('CSV template downloaded!', 'success');
+  });
+
+  document.getElementById('bulk-csv-file')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '').trim();
+      const lines = text.split(/\r?\n/).filter((l) => l.trim());
+      if (lines.length < 2) {
+        showToast('CSV file has no product rows', 'error');
+        return;
+      }
+      const parseRow = (line) => {
+        const cols = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i += 1) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') { cur += '"'; i += 1; }
+            else inQuotes = !inQuotes;
+          } else if (ch === ',' && !inQuotes) {
+            cols.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        cols.push(cur.trim());
+        return cols;
+      };
+
+      const headers = parseRow(lines[0]).map((h) => h.toLowerCase());
+      const curProducts = [...store.getState().products];
+      let added = 0;
+      let updated = 0;
+
+      for (let i = 1; i < lines.length; i += 1) {
+        const vals = parseRow(lines[i]);
+        const get = (key) => {
+          const idx = headers.indexOf(key.toLowerCase());
+          return idx >= 0 ? (vals[idx] || '').trim() : '';
+        };
+        const brandName = get('brandName');
+        const composition = get('composition');
+        if (!brandName || !composition) continue;
+
+        const mrp = Number(get('mrp')) || 100;
+        const gst = Number(get('gst')) || 5;
+        const ptr = Number(get('ptr')) || Math.round(((mrp * 0.8) / (1 + gst / 100)) * 100) / 100;
+        const netRate = Number(get('netRate')) || Math.round(ptr * 0.55 * 100) / 100;
+        const spec = get('speciality') || (config.specialities[0]?.name || 'General');
+        const outOfStock = ['true', '1', 'yes'].includes(get('outOfStock').toLowerCase());
+
+        const existingIdx = curProducts.findIndex((p) => p.brandName.toLowerCase() === brandName.toLowerCase());
+        const prodObj = {
+          ...(existingIdx >= 0 ? curProducts[existingIdx] : {}),
+          id: existingIdx >= 0 ? curProducts[existingIdx].id : `sp-${Date.now()}-${i}`,
+          brandName,
+          composition,
+          packing: get('packing') || '10*10',
+          form: get('form') || 'Tablet',
+          division: get('division') || (config.divisions[0] || ''),
+          specialities: [spec],
+          mrp,
+          ptr,
+          gst,
+          scheme: get('scheme') || '10+10',
+          netRate,
+          indications: get('indications'),
+          outOfStock
+        };
+        if (existingIdx >= 0) {
+          curProducts[existingIdx] = prodObj;
+          updated += 1;
+        } else {
+          curProducts.unshift(prodObj);
+          added += 1;
+        }
+      }
+
+      if (added + updated === 0) {
+        showToast('No valid rows found (brandName and composition required)', 'error');
+        return;
+      }
+      store.setProducts(curProducts);
+      showToast(`Bulk upload complete: ${added} added, ${updated} updated`, 'success');
+    };
+    reader.readAsText(file);
+  });
 
   document.getElementById('cat-sp-add-btn')?.addEventListener('click', () => {
     const name = document.getElementById('cat-sp-name')?.value.trim();
