@@ -55,7 +55,8 @@ export function renderProductCardHtml(product, { state, config }) {
   }
 
   let cornerBadge = '';
-  if (product.isNew) cornerBadge = '<span class="badge badge-new">NEW</span>';
+  if (product.outOfStock) cornerBadge = '<span class="badge" style="background:#FEE2E2;color:#DC2626;">OUT OF STOCK</span>';
+  else if (product.isNew) cornerBadge = '<span class="badge badge-new">NEW</span>';
   else if (product.isUpcoming) cornerBadge = '<span class="badge badge-upcoming">UPCOMING</span>';
 
   return `
@@ -94,7 +95,9 @@ export function renderProductCardHtml(product, { state, config }) {
             </div>
           </div>
         `}
-        <button type="button" class="btn-add-soft" data-add-prod="${esc(product.id)}" style="${isCustomer ? '' : 'width:100%;'}">+ Add</button>
+        ${product.outOfStock
+          ? `<button type="button" class="btn-add-soft" disabled style="${isCustomer ? '' : 'width:100%;'}opacity:0.55;cursor:not-allowed;background:#F3F4F6;color:#6B7280;border-color:#E5E7EB;">Out of Stock</button>`
+          : `<button type="button" class="btn-add-soft" data-add-prod="${esc(product.id)}" style="${isCustomer ? '' : 'width:100%;'}">+ Add</button>`}
       </div>
     </article>
   `;

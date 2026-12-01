@@ -718,6 +718,9 @@ function openProductEditorModal(existingProd, defaultSpec = null) {
         <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;">
           <input type="checkbox" id="pe-up" ${p.isUpcoming ? 'checked' : ''} /> Mark as UPCOMING
         </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#DC2626;">
+          <input type="checkbox" id="pe-out-of-stock" ${p.outOfStock ? 'checked' : ''} /> Out of Stock
+        </label>
       </div>
       <div class="form-group">
         <label class="form-label">Custom Packaging Image (Optional)</label>
@@ -770,6 +773,7 @@ function openProductEditorModal(existingProd, defaultSpec = null) {
           netRate: netRateVal,
           isNew: document.getElementById('pe-new').checked,
           isUpcoming: document.getElementById('pe-up').checked,
+          outOfStock: document.getElementById('pe-out-of-stock').checked,
           indications: document.getElementById('pe-ind').value.trim(),
           imageUrl: uploadedImg
         };

@@ -244,7 +244,9 @@ export function openProductDetailModal(productId) {
         ${(prod.specialities || []).map((s) => `<span class="chip" style="padding:4px 10px;font-size:11px;">${esc(s)}</span>`).join('')}
       </div>
     `,
-    footer: `
+    footer: prod.outOfStock ? `
+      <button type="button" class="btn btn-secondary btn-full" disabled style="opacity:0.6;cursor:not-allowed;">Out of Stock</button>
+    ` : `
       <button type="button" class="btn btn-primary btn-full" id="detail-add-btn">+ Add to Cart</button>
     `,
     onMount: () => {
