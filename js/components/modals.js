@@ -451,7 +451,7 @@ export function openCartModal() {
         const itemScheme = entry.scheme || (isSchemeMode ? (p.scheme || '10+10') : '');
 
         return `
-          <div style="display:flex;gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--border-subtle);border-radius:14px;margin-bottom:10px;background:#FFFFFF;">
+          <div class="cart-item-row" style="display:flex;gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--border-subtle);border-radius:14px;margin-bottom:10px;background:#FFFFFF;">
             <span style="min-width:22px;height:22px;border-radius:50%;background:#F1F5F9;color:#111827;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${idx + 1}</span>
             <img src="${getProductPackagingSrc(p, config.brand.appName)}" alt="" style="width:48px;height:48px;object-fit:contain;background:#F8FAFC;border-radius:10px;padding:3px;flex-shrink:0;" />
             <div style="flex:1;min-width:0;">
@@ -460,10 +460,10 @@ export function openCartModal() {
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;">
                 <div style="display:inline-flex;align-items:center;border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden;background:#F8FAFC;">
                   <button type="button" class="cart-qty-dec" data-idx="${idx}" aria-label="Decrease quantity" style="width:26px;height:26px;border:none;background:transparent;font-size:15px;font-weight:700;color:var(--text-primary);cursor:pointer;">−</button>
-                  <span style="padding:0 8px;font-size:11.5px;font-weight:700;color:var(--text-primary);">${entry.qty} ${esc(entry.unitType)}</span>
+                  <span class="cart-qty-val" style="padding:0 8px;font-size:11.5px;font-weight:700;color:var(--text-primary);">${entry.qty} ${esc(entry.unitType)}</span>
                   <button type="button" class="cart-qty-inc" data-idx="${idx}" aria-label="Increase quantity" style="width:26px;height:26px;border:none;background:transparent;font-size:15px;font-weight:700;color:var(--text-primary);cursor:pointer;">+</button>
                 </div>
-                ${itemScheme ? `<span class="badge badge-new" style="font-size:10.5px;font-weight:800;">Scheme ${esc(itemScheme)} × ${entry.qty}</span>` : ''}
+                ${itemScheme ? `<span class="badge badge-new cart-scheme-badge" style="font-size:10.5px;font-weight:800;">Scheme ${esc(itemScheme)} × ${entry.qty}</span>` : ''}
               </div>
             </div>
             <button type="button" class="btn btn-sm btn-danger cart-remove-btn" data-idx="${idx}" data-qty="${entry.qty}" aria-label="Remove" style="padding:7px 9px;flex-shrink:0;">
@@ -507,25 +507,51 @@ export function openCartModal() {
           showToast('Cart cleared', 'info');
           renderCartContent();
         });
-        document.querySelectorAll('.cart-qty-dec').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            store.updateCartItemQty(Number(btn.dataset.idx), -1);
-            renderCartContent();
+        const bindCartRowEvents = () => {
+          document.querySelectorAll('.cart-qty-dec').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.dataset.idx);
+              const cur = store.getState().cart[idx];
+              if (!cur) return;
+              if (cur.qty <= 1) {
+                store.updateCartItemQty(idx, -1);
+                renderCartContent();
+                return;
+              }
+              store.updateCartItemQty(idx, -1);
+              const updated = store.getState().cart[idx];
+              const row = btn.closest('.cart-item-row');
+              if (row && updated) {
+                const qtySpan = row.querySelector('.cart-qty-val');
+                if (qtySpan) qtySpan.textContent = `${updated.qty} ${updated.unitType}`;
+                const schemeBadge = row.querySelector('.cart-scheme-badge');
+                if (schemeBadge) schemeBadge.textContent = `Scheme ${updated.scheme || '10+10'} × ${updated.qty}`;
+              }
+            });
           });
-        });
-        document.querySelectorAll('.cart-qty-inc').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            store.updateCartItemQty(Number(btn.dataset.idx), 1);
-            renderCartContent();
+          document.querySelectorAll('.cart-qty-inc').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.dataset.idx);
+              store.updateCartItemQty(idx, 1);
+              const updated = store.getState().cart[idx];
+              const row = btn.closest('.cart-item-row');
+              if (row && updated) {
+                const qtySpan = row.querySelector('.cart-qty-val');
+                if (qtySpan) qtySpan.textContent = `${updated.qty} ${updated.unitType}`;
+                const schemeBadge = row.querySelector('.cart-scheme-badge');
+                if (schemeBadge) schemeBadge.textContent = `Scheme ${updated.scheme || '10+10'} × ${updated.qty}`;
+              }
+            });
           });
-        });
-        document.querySelectorAll('.cart-remove-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            store.updateCartItemQty(Number(btn.dataset.idx), -Number(btn.dataset.qty || 9999));
-            showToast('Removed from cart', 'info');
-            renderCartContent();
+          document.querySelectorAll('.cart-remove-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              store.updateCartItemQty(Number(btn.dataset.idx), -Number(btn.dataset.qty || 9999));
+              showToast('Removed from cart', 'info');
+              renderCartContent();
+            });
           });
-        });
+        };
+        bindCartRowEvents();
         let selectedSched = 'Today';
         const dateInput = document.getElementById('cart-schedule-date');
         document.querySelectorAll('#cart-schedule-toggle .segmented-btn').forEach((btn) => {
