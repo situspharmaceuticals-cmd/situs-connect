@@ -149,33 +149,8 @@ export function renderHeaderAndNav() {
     })
     .join('');
 
-  // Floating WhatsApp Order Button for Customer Panel
-  let waFab = document.getElementById('floating-whatsapp-btn');
-  if (state.userRole === 'customer') {
-    if (!waFab) {
-      waFab = document.createElement('button');
-      waFab.type = 'button';
-      waFab.id = 'floating-whatsapp-btn';
-      waFab.setAttribute('aria-label', 'Order with WhatsApp');
-      waFab.title = 'Order with WhatsApp';
-      waFab.style.cssText = 'position:fixed;right:16px;bottom:calc(var(--bottom-nav-height) + 18px + var(--safe-bottom));z-index:44;width:54px;height:54px;border-radius:50%;background:#25D366;color:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(37,211,102,0.42);border:2px solid rgba(255,255,255,0.85);transition:transform 0.18s ease;';
-      waFab.innerHTML = `<svg width="28" height="28" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.47 0 .1 5.37.1 11.96c0 2.11.55 4.17 1.6 5.98L0 24l6.23-1.63a11.93 11.93 0 0 0 5.83 1.49h.01c6.59 0 11.96-5.37 11.96-11.96 0-3.2-1.25-6.2-3.51-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.7.97.99-3.61-.24-.37a9.88 9.88 0 0 1-1.51-5.24c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 6.99c0 5.46-4.44 9.84-9.92 9.84zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>`;
-      waFab.addEventListener('click', () => {
-        const curState = store.getState();
-        const lines = ['Hello Situs Pharmaceuticals, I would like to place an order:'];
-        if (curState.cart.length > 0) {
-          curState.cart.forEach((entry, idx) => {
-            const prod = curState.products.find((p) => p.id === entry.productId);
-            if (prod) lines.push(`${idx + 1}. ${prod.brandName} — ${entry.qty} ${entry.unitType}`);
-          });
-        }
-        window.open(`https://wa.me/918884743043?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
-      });
-      document.body.appendChild(waFab);
-    }
-  } else if (waFab) {
-    waFab.remove();
-  }
+  // Ensure any legacy floating WhatsApp button is removed
+  document.getElementById('floating-whatsapp-btn')?.remove();
 
   // Bind Header Events
   document.getElementById('hdr-exit-impersonate')?.addEventListener('click', () => {
