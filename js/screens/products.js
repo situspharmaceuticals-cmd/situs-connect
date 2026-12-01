@@ -17,7 +17,7 @@ export function renderProductsScreen(container) {
   const config = store.getConfig();
   const filters = state.productFilters;
   let filtered = store.getFilteredProducts();
-  if (isCustomer) {
+  if (state.userRole === 'customer') {
     const qtyByProd = {};
     (state.orders || []).forEach((o) => {
       const match =
