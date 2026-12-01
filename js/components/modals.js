@@ -551,19 +551,27 @@ export function openCartModal() {
             const partyName = curState.user?.designation && curState.user.designation !== 'Registered Pharmacy Partner'
               ? `${curState.user.name} (${curState.user.designation})`
               : (curState.user?.name || 'Customer');
-            const itemLines = (order.items || []).map((it, i) => {
-              const schemeTxt = it.scheme ? ` [Scheme ${it.scheme}]` : '';
-              return `${i + 1}. ${it.brandName} (${it.packing || ''}) - ${it.qty} ${it.unitType || 'Box'}${schemeTxt}`;
-            }).join('\n');
+            const rows = (order.items || []).map((it, i) => {
+              const no = String(i + 1).padEnd(2, ' ');
+              const name = `${it.brandName}${it.packing ? ` (${it.packing})` : ''}`.slice(0, 22).padEnd(22, ' ');
+              const qty = `${it.qty} ${it.unitType || 'Box'}${it.scheme ? ` [${it.scheme}]` : ''}`;
+              return `${no} | ${name} | ${qty}`;
+            });
+            const tableBlock = [
+              '```',
+              'No | Product                | Qty',
+              '---+------------------------+--------',
+              ...rows,
+              '```'
+            ].join('\n');
             const waText = [
-              `*New Order - ${config.brand.appName}*`,
+              `*New Order*`,
               `Order ID: ${order.id}`,
               `Party: ${partyName}`,
               curState.user?.phone ? `Phone: ${curState.user.phone}` : '',
               `Delivery: ${deliveryDate}`,
               '',
-              `*Items:*`,
-              itemLines,
+              tableBlock,
               note ? `\nNote: ${note}` : ''
             ].filter(Boolean).join('\n');
             const waUrl = `https://wa.me/918884743043?text=${encodeURIComponent(waText)}`;
