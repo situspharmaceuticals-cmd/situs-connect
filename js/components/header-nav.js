@@ -83,10 +83,6 @@ export function renderHeaderAndNav() {
 
         <div class="header-actions">
           ${state.adminImpersonating ? `<button type="button" id="hdr-exit-impersonate" class="btn btn-sm" style="background:#FEF3C7;color:#92400E;font-weight:800;padding:5px 10px;border-radius:99px;font-size:11px;">← Admin</button>` : ''}
-          <button type="button" class="header-icon-btn" id="hdr-notif-btn" aria-label="Notifications">
-            ${icon('bell', 20)}
-            ${unreadNotifs > 0 ? `<span class="icon-badge" id="hdr-notif-badge">${unreadNotifs}</span>` : ''}
-          </button>
           <button type="button" class="profile-avatar-btn" id="hdr-profile-btn" aria-label="User Profile">
             ${avatarHtml}
           </button>
