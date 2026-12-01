@@ -16,7 +16,7 @@ export const DEFAULT_SITE_CONFIG = {
     gstDefault: 5,
     logoUrl: './assets/logo.jpg', // User official circular Situs logo
     certificateIssuer: 'Situs Pharmaceuticals',
-    certificateSignatory: 'Dr. Vikramaditya Sen',
+    certificateSignatory: '',
     certificateSignatoryTitle: 'Managing Director, Situs Pharmaceuticals'
   },
 
@@ -66,7 +66,7 @@ export const DEFAULT_SITE_CONFIG = {
     { id: 'doctors', label: 'Customers', icon: 'stethoscope', color: '#16A34A', bg: '#DCFCE7', enabled: true },
     { id: 'visiting-card', label: 'Visiting Card', icon: 'idCard', color: '#0D9488', bg: '#CCFBF1', enabled: true },
     { id: 'visits', label: 'Visits', icon: 'mapPin', color: '#7C3AED', bg: '#EDE9FE', enabled: true },
-    { id: 'announcements', label: 'Announcements', icon: 'megaphone', color: '#EA580C', bg: '#FFEDD5', enabled: true }
+    { id: 'announcements', label: 'Announcements', icon: 'megaphone', color: '#EA580C', bg: '#FFEDD5', enabled: false }
   ],
 
   heroBanners: [
