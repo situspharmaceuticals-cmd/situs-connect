@@ -674,6 +674,7 @@ export function openProfileDrawer() {
           <button type="button" id="prof-demo-btn" style="${itemStyle}"><span>Demo</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
           <button type="button" id="prof-settings-btn" style="${itemStyle}"><span>Settings</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
         ` : `
+          <button type="button" id="prof-saved-btn" style="${itemStyle}"><span>Favorites (${state.savedProductIds.length})</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
           <button type="button" id="prof-theme-btn" style="${itemStyle}"><span>Theme</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
         `}
         <button type="button" id="prof-contact-btn" style="${itemStyle}border-bottom:none;"><span>Contact Us</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
