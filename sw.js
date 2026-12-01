@@ -1,4 +1,4 @@
-const CACHE_NAME = 'situs-pharma-v106';
+const CACHE_NAME = 'situs-pharma-v107';
 const APP_SHELL = [
   './',
   './index.html',

@@ -956,15 +956,19 @@ function openThemeModal() {
     footer: `<button type="button" class="btn btn-outline btn-full" id="theme-back-btn">Back</button>`,
     onMount: () => {
       document.getElementById('theme-back-btn')?.addEventListener('click', openProfileDrawer);
+      const applyThemeChoice = (themeObj) => {
+        if (store.getState().userRole === 'customer') {
+          try { localStorage.setItem('situs_customer_theme', JSON.stringify(themeObj)); } catch {}
+        }
+        store.updateConfigOverrides({ theme: themeObj });
+      };
       document.querySelectorAll('.theme-color-pick').forEach((btn) => {
         btn.addEventListener('click', () => {
-          store.updateConfigOverrides({
-            theme: {
-              primaryColor: btn.dataset.p,
-              primaryLight: btn.dataset.l,
-              primaryDark: btn.dataset.d,
-              pageBg: btn.dataset.bg || '#F4F6F9'
-            }
+          applyThemeChoice({
+            primaryColor: btn.dataset.p,
+            primaryLight: btn.dataset.l,
+            primaryDark: btn.dataset.d,
+            pageBg: btn.dataset.bg || '#F4F6F9'
           });
           showToast('Theme color updated!', 'success');
           openThemeModal();
@@ -972,26 +976,22 @@ function openThemeModal() {
       });
       document.getElementById('theme-custom-color-input')?.addEventListener('input', (e) => {
         const hex = e.target.value;
-        store.updateConfigOverrides({
-          theme: {
-            primaryColor: hex,
-            primaryLight: hex,
-            primaryDark: hex,
-            pageBg: '#F4F7FC'
-          }
+        applyThemeChoice({
+          primaryColor: hex,
+          primaryLight: hex,
+          primaryDark: hex,
+          pageBg: '#F4F7FC'
         });
       });
       document.querySelectorAll('.theme-bg-pick').forEach((btn) => {
         btn.addEventListener('click', () => {
           const bt = bgThemes[Number(btn.dataset.idx)];
-          store.updateConfigOverrides({
-            theme: {
-              bgPattern: bt.pattern,
-              primaryColor: bt.p,
-              primaryLight: bt.l,
-              primaryDark: bt.d,
-              pageBg: bt.bg
-            }
+          applyThemeChoice({
+            bgPattern: bt.pattern,
+            primaryColor: bt.p,
+            primaryLight: bt.l,
+            primaryDark: bt.d,
+            pageBg: bt.bg
           });
           showToast(`${bt.name} applied!`, 'success');
           openThemeModal();
