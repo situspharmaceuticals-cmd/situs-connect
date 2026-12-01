@@ -16,7 +16,26 @@ export function renderProductsScreen(container) {
   const state = store.getState();
   const config = store.getConfig();
   const filters = state.productFilters;
-  const filtered = store.getFilteredProducts();
+  let filtered = store.getFilteredProducts();
+  if (isCustomer) {
+    const qtyByProd = {};
+    (state.orders || []).forEach((o) => {
+      const match =
+        o.customerId === state.currentCustomerId ||
+        (o.customerPhone && o.customerPhone.replace(/\D/g, '').slice(-10) === (state.user?.phone || '').replace(/\D/g, '').slice(-10));
+      if (match) {
+        (o.items || []).forEach((it) => {
+          qtyByProd[it.productId] = (qtyByProd[it.productId] || 0) + Number(it.qty || 0);
+        });
+      }
+    });
+    const savedSet = new Set(state.savedProductIds || []);
+    filtered = [...filtered].sort((a, b) => {
+      const aScore = (qtyByProd[a.id] || 0) * 1000 + (savedSet.has(a.id) ? 1 : 0);
+      const bScore = (qtyByProd[b.id] || 0) * 1000 + (savedSet.has(b.id) ? 1 : 0);
+      return bScore - aScore;
+    });
+  }
 
   const activeChips = [
     ...filters.divisions.map((v) => ({ type: 'divisions', val: v, label: `Div: ${v}` })),
