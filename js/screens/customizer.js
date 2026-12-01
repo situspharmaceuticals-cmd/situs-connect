@@ -732,7 +732,7 @@ function renderCatalogPanel(panel, state, config) {
         showToast('No valid rows found (brandName and composition required)', 'error');
         return;
       }
-      store.updateConfigOverrides({ products: curProducts });
+      store.setState({ products: curProducts });
       showToast(`Bulk upload complete: ${added} added, ${updated} updated`, 'success');
     };
     reader.readAsText(file);
@@ -836,7 +836,7 @@ function openAssignSpecialityProductsModal(specName) {
           }
           return p;
         });
-        store.updateConfigOverrides({ products: nextProducts });
+        store.setState({ products: nextProducts });
         closeModal();
         showToast(`Updated products for "${specName}"`, 'success');
       });
