@@ -42,11 +42,15 @@ export function renderCustomizerScreen(container, initialTab = null) {
     export: 'GitHub & Hostinger'
   };
 
+  const hideSubBar = ['catalog', 'products'].includes(activeCustTab);
+
   container.innerHTML = `
-    <div class="subscreen-bar">
-      <button type="button" class="subscreen-back-btn" id="cust-back-btn">${icon('back', 16)} Back</button>
-      <h2 class="subscreen-title">${esc(titles[activeCustTab] || 'Manage Catalog')}</h2>
-    </div>
+    ${hideSubBar ? '' : `
+      <div class="subscreen-bar">
+        <button type="button" class="subscreen-back-btn" id="cust-back-btn">${icon('back', 16)} Back</button>
+        <h2 class="subscreen-title">${esc(titles[activeCustTab] || 'Manage Catalog')}</h2>
+      </div>
+    `}
 
     <div id="cust-panel-host"></div>
   `;

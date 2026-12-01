@@ -51,13 +51,8 @@ export function renderProductsScreen(container) {
 
   container.innerHTML = `
     ${customerBannerHtml}
-    <div class="products-toolbar">
-      <div>
-        <h2 class="section-title" style="margin-bottom:2px;">Product Catalog</h2>
-        <span style="font-size:12px;color:var(--text-muted);">${filtered.length} formulation${filtered.length === 1 ? '' : 's'} shown</span>
-      </div>
-
-      <div style="display:flex;align-items:center;gap:8px;">
+    <div class="products-toolbar" style="justify-content:flex-end;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;gap:8px;width:100%;justify-content:space-between;">
         ${!isCustomer ? `
           <select id="prod-rate-select" class="form-control" style="padding:7px 10px;font-size:12.5px;width:auto;">
             <option value="ptr" ${adminPriceMode === 'ptr' ? 'selected' : ''}>PTR</option>
