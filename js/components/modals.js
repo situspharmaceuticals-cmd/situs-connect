@@ -614,11 +614,10 @@ export function openProfileDrawer() {
         `}
 
         ${isAdmin ? `
-          <button type="button" id="prof-products-btn" style="${itemStyle}"><span>Manage Catalog</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
-          <button type="button" id="prof-banners-btn" style="${itemStyle}"><span>Banners</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
-        ` : ''}
-
-        <button type="button" id="prof-theme-btn" style="${itemStyle}"><span>Theme</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+          <button type="button" id="prof-settings-btn" style="${itemStyle}"><span>Settings</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+        ` : `
+          <button type="button" id="prof-theme-btn" style="${itemStyle}"><span>Theme</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+        `}
         <button type="button" id="prof-contact-btn" style="${itemStyle}border-bottom:none;"><span>Contact Us</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
 
         <button type="button" id="prof-logout-btn" style="width:100%;margin-top:18px;padding:11px;border-radius:8px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:13px;font-weight:600;cursor:pointer;text-align:center;">
@@ -633,6 +632,7 @@ export function openProfileDrawer() {
       });
       document.getElementById('prof-saved-btn')?.addEventListener('click', openSavedItemsModal);
       document.getElementById('prof-theme-btn')?.addEventListener('click', openThemeModal);
+      document.getElementById('prof-settings-btn')?.addEventListener('click', openSettingsModal);
       document.getElementById('prof-contact-btn')?.addEventListener('click', openContactUsModal);
       document.getElementById('prof-customers-btn')?.addEventListener('click', () => {
         closeModal();
@@ -909,6 +909,32 @@ function openThemeModal() {
           openThemeModal();
         });
       });
+    }
+  });
+}
+
+function openSettingsModal() {
+  const rowStyle = 'width:100%;padding:13px 4px;text-align:left;background:transparent;border:none;border-bottom:1px solid var(--border-subtle);border-radius:0;font-size:13.5px;font-weight:500;color:var(--text-primary);display:flex;align-items:center;justify-content:space-between;cursor:pointer;';
+  openModal({
+    title: 'Settings',
+    drawerRight: true,
+    content: `
+      <div style="display:flex;flex-direction:column;">
+        <button type="button" id="set-catalog-btn" style="${rowStyle}"><span>Manage Catalog</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+        <button type="button" id="set-banners-btn" style="${rowStyle}"><span>Banners</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+        <button type="button" id="set-theme-btn" style="${rowStyle}border-bottom:none;"><span>Theme</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+      </div>
+    `,
+    onMount: () => {
+      document.getElementById('set-catalog-btn')?.addEventListener('click', () => {
+        closeModal();
+        store.navigate('about', 'customizer:catalog');
+      });
+      document.getElementById('set-banners-btn')?.addEventListener('click', () => {
+        closeModal();
+        store.navigate('about', 'customizer:home');
+      });
+      document.getElementById('set-theme-btn')?.addEventListener('click', openThemeModal);
     }
   });
 }
