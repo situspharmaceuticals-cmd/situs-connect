@@ -519,8 +519,8 @@ class AppStore {
 
     const demoCustomerTypes = {
       '0001': { type: 'presentation', name: 'Demo Presentation' },
-      '0002': { type: 'net_rate', name: 'Demo Net Rate' },
-      '0003': { type: 'scheme', name: 'Demo Scheme' }
+      '0002': { type: 'scheme', name: 'Demo Scheme' },
+      '0003': { type: 'net_rate', name: 'Demo Net Rate' }
     };
     if (demoCustomerTypes[trimmed]) {
       const demo = demoCustomerTypes[trimmed];

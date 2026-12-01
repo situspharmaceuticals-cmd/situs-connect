@@ -75,11 +75,19 @@ export function renderProductCardHtml(product, { state, config }) {
         </div>
       </div>
 
-      <div class="product-footer" style="${isCustomer ? '' : 'flex-direction:column;align-items:stretch;gap:7px;'}">
+      <div class="product-footer" style="flex-direction:column;align-items:stretch;gap:7px;">
         ${isCustomer ? `
-          <div class="product-mrp-wrap">
-            <span class="product-mrp-label">${esc(priceLabel)}</span>
-            <span class="product-mrp">${esc(priceValue)}</span>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:6px;width:100%;">
+            <div class="product-mrp-wrap">
+              <span class="product-mrp-label">${custType === 'net_rate' ? 'Net Rate' : custType === 'scheme' ? 'Scheme' : 'PTR'}</span>
+              ${custType === 'scheme'
+                ? `<span class="badge badge-new" style="font-size:12px;font-weight:800;padding:3px 9px;border-radius:8px;">${esc(schemeLabel)}</span>`
+                : `<span class="product-mrp" style="color:var(--brand-primary);">${esc(custType === 'net_rate' ? `${cur}${netPrice}` : `${cur}${ptrPrice}`)}</span>`}
+            </div>
+            <div class="product-mrp-wrap" style="text-align:right;align-items:flex-end;">
+              <span class="product-mrp-label">MRP</span>
+              <span class="product-mrp">${esc(cur + product.mrp)}</span>
+            </div>
           </div>
         ` : `
           <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:6px;width:100%;">
@@ -96,8 +104,8 @@ export function renderProductCardHtml(product, { state, config }) {
           </div>
         `}
         ${product.outOfStock
-          ? `<button type="button" class="btn-add-soft" disabled style="${isCustomer ? '' : 'width:100%;'}opacity:0.55;cursor:not-allowed;background:#F3F4F6;color:#6B7280;border-color:#E5E7EB;">Out of Stock</button>`
-          : `<button type="button" class="btn-add-soft" data-add-prod="${esc(product.id)}" style="${isCustomer ? '' : 'width:100%;'}">+ Add</button>`}
+          ? `<button type="button" class="btn-add-soft" disabled style="width:100%;opacity:0.55;cursor:not-allowed;background:#F3F4F6;color:#6B7280;border-color:#E5E7EB;">Out of Stock</button>`
+          : `<button type="button" class="btn-add-soft" data-add-prod="${esc(product.id)}" style="width:100%;">+ Add</button>`}
       </div>
     </article>
   `;
