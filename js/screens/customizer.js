@@ -683,7 +683,14 @@ function renderCatalogPanel(panel, state, config) {
             ${icon('upload', 15)} Upload Products CSV
             <input type="file" id="bulk-csv-file" accept=".csv,text/csv" style="display:none;" />
           </label>
+          <label class="btn btn-outline btn-full" style="cursor:pointer;font-size:13px;">
+            ${icon('upload', 15)} Bulk Upload Images (Name = Brand)
+            <input type="file" id="bulk-img-files" accept="image/*" multiple style="display:none;" />
+          </label>
         </div>
+        <p style="margin:8px 0 0;font-size:11px;color:var(--text-muted);line-height:1.4;">
+          Tip: Name image files after the brand (e.g. <code>SITUCIP-500.jpg</code>). Images are auto-compressed so the site stays fast.
+        </p>
       </div>
     `;
   }
@@ -792,6 +799,60 @@ function renderCatalogPanel(panel, state, config) {
       showToast(`Bulk upload complete: ${added} added, ${updated} updated`, 'success');
     };
     reader.readAsText(file);
+  });
+
+  document.getElementById('bulk-img-files')?.addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const compressImg = (file) => new Promise((resolve) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const max = 360;
+        let w = img.width;
+        let h = img.height;
+        if (w > max || h > max) {
+          if (w > h) { h = Math.round((h * max) / w); w = max; }
+          else { w = Math.round((w * max) / h); h = max; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/webp', 0.78));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(''); };
+      img.src = url;
+    });
+
+    showToast(`Compressing ${files.length} image(s)...`, 'info');
+    const curProducts = [...store.getState().products];
+    let matched = 0;
+    let unmatched = 0;
+
+    for (const file of files) {
+      const baseName = file.name.replace(/\.[^.]+$/, '');
+      const key = norm(baseName);
+      const idx = curProducts.findIndex((p) => norm(p.brandName) === key);
+      if (idx >= 0) {
+        const dataUrl = await compressImg(file);
+        if (dataUrl) {
+          curProducts[idx] = { ...curProducts[idx], imageUrl: dataUrl };
+          matched += 1;
+        }
+      } else {
+        unmatched += 1;
+      }
+    }
+
+    if (matched > 0) {
+      store.setState({ products: curProducts });
+      showToast(`Updated ${matched} product image(s)${unmatched ? ` (${unmatched} unmatched)` : ''}`, 'success', 3500);
+    } else {
+      showToast('No matching brand names found in filenames', 'error');
+    }
   });
 
   document.getElementById('cat-sp-add-btn')?.addEventListener('click', () => {
@@ -1304,6 +1365,60 @@ function renderExportPanel(panel) {
       }
     };
     reader.readAsText(file);
+  });
+
+  document.getElementById('bulk-img-files')?.addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const compressImg = (file) => new Promise((resolve) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const max = 360;
+        let w = img.width;
+        let h = img.height;
+        if (w > max || h > max) {
+          if (w > h) { h = Math.round((h * max) / w); w = max; }
+          else { w = Math.round((w * max) / h); h = max; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/webp', 0.78));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(''); };
+      img.src = url;
+    });
+
+    showToast(`Compressing ${files.length} image(s)...`, 'info');
+    const curProducts = [...store.getState().products];
+    let matched = 0;
+    let unmatched = 0;
+
+    for (const file of files) {
+      const baseName = file.name.replace(/\.[^.]+$/, '');
+      const key = norm(baseName);
+      const idx = curProducts.findIndex((p) => norm(p.brandName) === key);
+      if (idx >= 0) {
+        const dataUrl = await compressImg(file);
+        if (dataUrl) {
+          curProducts[idx] = { ...curProducts[idx], imageUrl: dataUrl };
+          matched += 1;
+        }
+      } else {
+        unmatched += 1;
+      }
+    }
+
+    if (matched > 0) {
+      store.setState({ products: curProducts });
+      showToast(`Updated ${matched} product image(s)${unmatched ? ` (${unmatched} unmatched)` : ''}`, 'success', 3500);
+    } else {
+      showToast('No matching brand names found in filenames', 'error');
+    }
   });
 
   document.getElementById('reset-all-custom')?.addEventListener('click', () => {
