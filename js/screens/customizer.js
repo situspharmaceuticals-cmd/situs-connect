@@ -610,7 +610,10 @@ function renderCatalogPanel(panel, state, config) {
       <div class="card service-panel" style="margin-bottom:14px;">
         <div class="section-header">
           <h3 class="section-title" style="font-size:14px;">Products (${products.length})</h3>
-          <button type="button" id="cust-add-prod-btn" class="btn btn-sm btn-primary" style="min-width:32px;font-weight:700;font-size:15px;padding:3px 10px;">+</button>
+          <div style="display:flex;gap:6px;align-items:center;">
+            ${products.length > 0 ? `<button type="button" id="cust-del-all-prod-btn" class="btn btn-sm btn-danger" style="font-size:11.5px;padding:4px 10px;">Delete All</button>` : ''}
+            <button type="button" id="cust-add-prod-btn" class="btn btn-sm btn-primary" style="min-width:32px;font-weight:700;font-size:15px;padding:3px 10px;">+</button>
+          </div>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;max-height:480px;overflow-y:auto;">
           ${products.map((p) => `
@@ -878,6 +881,12 @@ function renderCatalogPanel(panel, state, config) {
 
   panel.querySelectorAll('.cat-sp-add-prod').forEach((btn) => {
     btn.addEventListener('click', () => openAssignSpecialityProductsModal(btn.dataset.spec));
+  });
+
+  document.getElementById('cust-del-all-prod-btn')?.addEventListener('click', () => {
+    if (!confirm('Delete all products from the catalog?')) return;
+    store.setState({ products: [] });
+    showToast('All products deleted', 'info');
   });
 
   document.getElementById('cust-add-prod-btn')?.addEventListener('click', () => openProductEditorModal(null));
