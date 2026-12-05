@@ -611,7 +611,7 @@ function renderCatalogPanel(panel, state, config) {
         <div class="section-header">
           <h3 class="section-title" style="font-size:14px;">Products (${products.length})</h3>
           <div style="display:flex;gap:6px;align-items:center;">
-            ${products.length > 0 ? `<button type="button" id="cust-del-all-prod-btn" class="btn btn-sm btn-danger" style="font-size:11.5px;padding:4px 10px;">Delete All</button>` : ''}
+            ${products.length > 0 ? `<button type="button" id="cust-del-all-prod-btn" class="btn btn-sm btn-danger" style="font-size:11.5px;padding:4px 10px;">Delete All</button>` : `<button type="button" id="cust-load-default-btn" class="btn btn-sm btn-secondary" style="font-size:11.5px;padding:4px 10px;">Load Catalog</button>`}
             <button type="button" id="cust-add-prod-btn" class="btn btn-sm btn-primary" style="min-width:32px;font-weight:700;font-size:15px;padding:3px 10px;">+</button>
           </div>
         </div>
@@ -881,6 +881,11 @@ function renderCatalogPanel(panel, state, config) {
 
   panel.querySelectorAll('.cat-sp-add-prod').forEach((btn) => {
     btn.addEventListener('click', () => openAssignSpecialityProductsModal(btn.dataset.spec));
+  });
+
+  document.getElementById('cust-load-default-btn')?.addEventListener('click', () => {
+    store.resetConfigOverrides();
+    showToast('Catalog loaded!', 'success');
   });
 
   document.getElementById('cust-del-all-prod-btn')?.addEventListener('click', () => {
