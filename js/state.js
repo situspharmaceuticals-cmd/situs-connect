@@ -99,11 +99,8 @@ function buildInitialState() {
       priceLists: [],
       specialOffers: []
     },
-    savedProductIds: ['sp-001', 'sp-005', 'sp-007'],
-    cart: [
-      { productId: 'sp-001', unitType: 'Box', qty: 2 },
-      { productId: 'sp-002', unitType: 'Box', qty: 3 }
-    ],
+    savedProductIds: [],
+    cart: [],
     cartNote: '',
     user: deepClone(DEFAULT_USER),
     notifications: [
@@ -145,7 +142,7 @@ function buildInitialState() {
     reminderDraft: {
       count: 4,
       mode: 'text', // 'text' | 'image'
-      slots: ['sp-001', 'sp-002', 'sp-005', 'sp-006']
+      slots: ['sp-1', 'sp-2', 'sp-3', 'sp-4']
     }
   };
 
@@ -262,6 +259,12 @@ class AppStore {
   resetConfigOverrides() {
     this.setState({
       configOverrides: {},
+      products: deepClone(DEFAULT_PRODUCTS)
+    });
+  }
+
+  loadDefaultCatalog() {
+    this.setState({
       products: deepClone(DEFAULT_PRODUCTS)
     });
   }

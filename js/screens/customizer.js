@@ -13,13 +13,34 @@ function esc(str = '') {
     .replace(/'/g, '&#39;');
 }
 
-function readFileAsDataUrl(file) {
+function readFileAsDataUrl(file, max = 300, quality = 0.74) {
   return new Promise((resolve) => {
     if (!file) return resolve('');
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => resolve('');
-    reader.readAsDataURL(file);
+    if (!String(file.type || '').startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+      return;
+    }
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      let w = img.width;
+      let h = img.height;
+      if (w > max || h > max) {
+        if (w > h) { h = Math.round((h * max) / w); w = max; }
+        else { w = Math.round((w * max) / h); h = max; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/webp', quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(''); };
+    img.src = url;
   });
 }
 
@@ -496,7 +517,7 @@ function renderHomeNavPanel(panel, config) {
         footer: `<button type="button" id="eb-save" class="btn btn-primary btn-full">Save Banner Changes</button>`,
         onMount: () => {
           document.getElementById('eb-img')?.addEventListener('change', async (e) => {
-            imgUrl = await readFileAsDataUrl(e.target.files?.[0]);
+            imgUrl = await readFileAsDataUrl(e.target.files?.[0], 720, 0.8);
           });
           document.getElementById('eb-clear-img')?.addEventListener('click', () => {
             imgUrl = '';
@@ -552,7 +573,7 @@ function renderHomeNavPanel(panel, config) {
       onMount: () => {
         let imgUrl = '';
         document.getElementById('nb-img')?.addEventListener('change', async (e) => {
-          imgUrl = await readFileAsDataUrl(e.target.files?.[0]);
+          imgUrl = await readFileAsDataUrl(e.target.files?.[0], 720, 0.8);
         });
         document.getElementById('nb-save')?.addEventListener('click', () => {
           const title = document.getElementById('nb-title').value.trim();
@@ -808,27 +829,6 @@ function renderCatalogPanel(panel, state, config) {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const compressImg = (file) => new Promise((resolve) => {
-      const img = new Image();
-      const url = URL.createObjectURL(file);
-      img.onload = () => {
-        const max = 360;
-        let w = img.width;
-        let h = img.height;
-        if (w > max || h > max) {
-          if (w > h) { h = Math.round((h * max) / w); w = max; }
-          else { w = Math.round((w * max) / h); h = max; }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        URL.revokeObjectURL(url);
-        resolve(canvas.toDataURL('image/webp', 0.78));
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); resolve(''); };
-      img.src = url;
-    });
 
     showToast(`Compressing ${files.length} image(s)...`, 'info');
     const curProducts = [...store.getState().products];
@@ -840,7 +840,7 @@ function renderCatalogPanel(panel, state, config) {
       const key = norm(baseName);
       const idx = curProducts.findIndex((p) => norm(p.brandName) === key);
       if (idx >= 0) {
-        const dataUrl = await compressImg(file);
+        const dataUrl = await readFileAsDataUrl(file, 300, 0.74);
         if (dataUrl) {
           curProducts[idx] = { ...curProducts[idx], imageUrl: dataUrl };
           matched += 1;
@@ -884,7 +884,7 @@ function renderCatalogPanel(panel, state, config) {
   });
 
   document.getElementById('cust-load-default-btn')?.addEventListener('click', () => {
-    store.resetConfigOverrides();
+    store.loadDefaultCatalog();
     showToast('Catalog loaded!', 'success');
   });
 
@@ -1385,27 +1385,6 @@ function renderExportPanel(panel) {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const compressImg = (file) => new Promise((resolve) => {
-      const img = new Image();
-      const url = URL.createObjectURL(file);
-      img.onload = () => {
-        const max = 360;
-        let w = img.width;
-        let h = img.height;
-        if (w > max || h > max) {
-          if (w > h) { h = Math.round((h * max) / w); w = max; }
-          else { w = Math.round((w * max) / h); h = max; }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        URL.revokeObjectURL(url);
-        resolve(canvas.toDataURL('image/webp', 0.78));
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); resolve(''); };
-      img.src = url;
-    });
 
     showToast(`Compressing ${files.length} image(s)...`, 'info');
     const curProducts = [...store.getState().products];
@@ -1417,7 +1396,7 @@ function renderExportPanel(panel) {
       const key = norm(baseName);
       const idx = curProducts.findIndex((p) => norm(p.brandName) === key);
       if (idx >= 0) {
-        const dataUrl = await compressImg(file);
+        const dataUrl = await readFileAsDataUrl(file, 300, 0.74);
         if (dataUrl) {
           curProducts[idx] = { ...curProducts[idx], imageUrl: dataUrl };
           matched += 1;
