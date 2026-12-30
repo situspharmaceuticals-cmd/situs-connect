@@ -484,11 +484,12 @@ export async function renderPriceListCanvases({ products, title, config, mode = 
   const cur = config.brand.currency || '₹';
 
   const modeLabels = {
-    ptr: { col5: 'GST', col6: 'PTR', defaultTitle: 'Master PTR Price List' },
-    net_rate: { col5: 'GST', col6: 'NET RATE', defaultTitle: 'Net Rate Price List' },
-    scheme: { col5: 'PTR', col6: 'SCHEME', defaultTitle: 'Product Scheme List' }
+    ptr: { colLeft: '', colMain: 'PTR', defaultTitle: 'PTR Price List' },
+    net_rate: { colLeft: '', colMain: 'NET RATE', defaultTitle: 'Net Rate Price List' },
+    scheme: { colLeft: 'PTR', colMain: 'SCHEME', defaultTitle: 'Scheme List' }
   };
   const labels = modeLabels[mode] || modeLabels.ptr;
+  const hasTwoColsAfterPack = Boolean(labels.colLeft);
 
   for (let p = 0; p < totalPages; p++) {
     const slice = products.slice(p * perPage, (p + 1) * perPage);
@@ -516,17 +517,25 @@ export async function renderPriceListCanvases({ products, title, config, mode = 
     // Table Header
     const startY = 170;
     const rowH = 76;
+    const compX = 340;
+    const compWidth = hasTwoColsAfterPack ? 380 : 445;
+    const packX = hasTwoColsAfterPack ? 735 : 805;
+
     ctx.fillStyle = '#E3F2FD';
     ctx.fillRect(46, startY, A4_W - 92, 52);
     ctx.fillStyle = primary;
     ctx.font = '800 16px Inter, Arial, sans-serif';
     ctx.fillText('SL', 58, startY + 32);
     ctx.fillText('BRAND NAME', 110, startY + 32);
-    ctx.fillText('COMPOSITION', 340, startY + 32);
-    ctx.fillText('PACKING / FORM', 735, startY + 32);
+    ctx.fillText('COMPOSITION', compX, startY + 32);
+    ctx.fillText('PACKING / FORM', packX, startY + 32);
     ctx.textAlign = 'right';
-    ctx.fillText(labels.col5, 995, startY + 32);
-    ctx.fillText(labels.col6, 1095, startY + 32);
+    if (hasTwoColsAfterPack) {
+      ctx.fillText(labels.colLeft, 995, startY + 32);
+      ctx.fillText(labels.colMain, 1095, startY + 32);
+    } else {
+      ctx.fillText(labels.colMain, 1085, startY + 32);
+    }
     ctx.fillText('MRP', 1182, startY + 32);
     ctx.textAlign = 'left';
 
@@ -556,14 +565,14 @@ export async function renderPriceListCanvases({ products, title, config, mode = 
 
       ctx.fillStyle = '#334155';
       ctx.font = '500 15px Inter, Arial, sans-serif';
-      wrapText(ctx, item.composition, 340, y + 30, 380, 20, 2);
+      wrapText(ctx, item.composition, compX, y + 30, compWidth, 20, 2);
 
       ctx.fillStyle = '#334155';
       ctx.font = '600 15px Inter, Arial, sans-serif';
-      ctx.fillText((item.packing || '').slice(0, 18), 735, y + 32);
+      ctx.fillText((item.packing || '').slice(0, 18), packX, y + 32);
       ctx.fillStyle = '#64748B';
       ctx.font = '500 14px Inter, Arial, sans-serif';
-      ctx.fillText((item.form || '').slice(0, 20), 735, y + 54);
+      ctx.fillText((item.form || '').slice(0, 20), packX, y + 54);
 
       const ptrVal = Number(item.ptr ?? Math.round((item.mrp || 0) * 0.7));
       const netVal = Number(item.netRate ?? 0);
@@ -578,21 +587,13 @@ export async function renderPriceListCanvases({ products, title, config, mode = 
         ctx.font = '800 16px Inter, Arial, sans-serif';
         ctx.fillText(String(item.scheme || '10+10'), 1095, y + 42);
       } else if (mode === 'net_rate') {
-        ctx.fillStyle = primary;
-        ctx.font = '700 16px Inter, Arial, sans-serif';
-        ctx.fillText(`${item.gst ?? 5}%`, 995, y + 42);
-
         ctx.fillStyle = '#15803D';
         ctx.font = '800 16px Inter, Arial, sans-serif';
-        ctx.fillText(`${cur}${netVal}`, 1095, y + 42);
+        ctx.fillText(`${cur}${netVal}`, 1085, y + 42);
       } else {
-        ctx.fillStyle = primary;
-        ctx.font = '700 16px Inter, Arial, sans-serif';
-        ctx.fillText(`${item.gst ?? 5}%`, 995, y + 42);
-
         ctx.fillStyle = '#15803D';
         ctx.font = '700 16px Inter, Arial, sans-serif';
-        ctx.fillText(`${cur}${ptrVal}`, 1095, y + 42);
+        ctx.fillText(`${cur}${ptrVal}`, 1085, y + 42);
       }
 
       ctx.fillStyle = '#0F172A';
@@ -603,7 +604,7 @@ export async function renderPriceListCanvases({ products, title, config, mode = 
 
     ctx.fillStyle = '#64748B';
     ctx.font = '500 15px Inter, Arial, sans-serif';
-    ctx.fillText(`${brand}  •  ${config.company.contact.email}  •  ${config.company.contact.phone}`, 50, A4_H - 36);
+    ctx.fillText('situspharma.online  •  8884743043', 50, A4_H - 36);
     pages.push(canvas);
   }
   return pages;

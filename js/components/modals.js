@@ -1108,6 +1108,34 @@ function getFavoriteProducts(state) {
     });
 }
 
+function sideMenuRow({
+  id = '',
+  cls = '',
+  attrs = '',
+  iconName,
+  iconBg = '#EFF6FF',
+  iconColor = 'var(--brand-primary)',
+  label,
+  sublabel = '',
+  rightHtml = '',
+  last = false
+}) {
+  return `
+    <button type="button" ${id ? `id="${id}"` : ''} ${cls ? `class="${cls}"` : ''} ${attrs} style="width:100%;padding:11px 6px;text-align:left;background:transparent;border:none;${last ? '' : 'border-bottom:1px solid var(--border-subtle);'}border-radius:0;font-size:13.5px;font-weight:600;color:var(--text-primary);display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;">
+      <span style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+        <span style="width:28px;height:28px;border-radius:8px;background:${iconBg};color:${iconColor};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+          ${icon(iconName, 15)}
+        </span>
+        <span style="min-width:0;">
+          <span style="display:block;font-weight:600;line-height:1.25;">${label}</span>
+          ${sublabel ? `<span style="display:block;font-size:11px;font-weight:500;color:var(--text-muted);margin-top:2px;">${sublabel}</span>` : ''}
+        </span>
+      </span>
+      <span style="color:var(--text-muted);display:inline-flex;align-items:center;flex-shrink:0;">${rightHtml || icon('chevronRight', 15)}</span>
+    </button>
+  `;
+}
+
 export function openProfileDrawer() {
   const state = store.getState();
   const config = store.getConfig();
@@ -1116,8 +1144,6 @@ export function openProfileDrawer() {
   const initials = (state.user.name || 'SP').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
   const badgeText = isAdmin ? (config.brand.shortCode || 'AD') : initials;
-
-  const itemStyle = 'width:100%;padding:13px 4px;text-align:left;background:transparent;border:none;border-bottom:1px solid var(--border-subtle);border-radius:0;font-size:13.5px;font-weight:500;color:var(--text-primary);display:flex;align-items:center;justify-content:space-between;cursor:pointer;';
 
   openModal({
     title: isAdmin ? 'Admin' : 'Account',
@@ -1132,19 +1158,19 @@ export function openProfileDrawer() {
 
       <div style="display:flex;flex-direction:column;">
         ${isAdmin ? `
-          <button type="button" id="prof-customers-btn" style="${itemStyle}"><span>Customers</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
-          <button type="button" id="prof-saved-btn" style="${itemStyle}"><span>Favorites (${favCount})</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
-          <button type="button" id="prof-demo-btn" style="${itemStyle}"><span>Demo</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
-          <button type="button" id="prof-pdf-btn" style="${itemStyle}"><span>Download PDF</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
-          <button type="button" id="prof-settings-btn" style="${itemStyle}"><span>Settings</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+          ${sideMenuRow({ id: 'prof-customers-btn', iconName: 'users', iconBg: '#EFF6FF', iconColor: '#1D4ED8', label: 'Customers' })}
+          ${sideMenuRow({ id: 'prof-saved-btn', iconName: 'heart', iconBg: '#FFF1F2', iconColor: '#E11D48', label: `Favorites (${favCount})` })}
+          ${sideMenuRow({ id: 'prof-demo-btn', iconName: 'eye', iconBg: '#F5F3FF', iconColor: '#7C3AED', label: 'Demo' })}
+          ${sideMenuRow({ id: 'prof-pdf-btn', iconName: 'download', iconBg: '#ECFDF5', iconColor: '#059669', label: 'Download' })}
+          ${sideMenuRow({ id: 'prof-settings-btn', iconName: 'sliders', iconBg: '#FFFBEB', iconColor: '#D97706', label: 'Settings' })}
         ` : `
-          <button type="button" id="prof-saved-btn" style="${itemStyle}"><span>Favorites (${favCount})</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
-          <button type="button" id="prof-theme-btn" style="${itemStyle}"><span>Theme</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+          ${sideMenuRow({ id: 'prof-saved-btn', iconName: 'heart', iconBg: '#FFF1F2', iconColor: '#E11D48', label: `Favorites (${favCount})` })}
+          ${sideMenuRow({ id: 'prof-theme-btn', iconName: 'palette', iconBg: '#F5F3FF', iconColor: '#7C3AED', label: 'Theme' })}
         `}
-        <button type="button" id="prof-contact-btn" style="${itemStyle}border-bottom:none;"><span>Contact Us</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+        ${sideMenuRow({ id: 'prof-contact-btn', iconName: 'phone', iconBg: '#F0F9FF', iconColor: '#0284C7', label: 'Contact Us', last: true })}
 
-        <button type="button" id="prof-logout-btn" style="width:100%;margin-top:18px;padding:11px;border-radius:8px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:13px;font-weight:600;cursor:pointer;text-align:center;">
-          Logout
+        <button type="button" id="prof-logout-btn" style="width:100%;margin-top:18px;padding:11px;border-radius:10px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;">
+          ${icon('logout', 15)} Logout
         </button>
       </div>
     `,
@@ -1463,15 +1489,14 @@ function openThemeModal() {
 }
 
 function openDemoPreviewModal() {
-  const rowStyle = 'width:100%;padding:13px 4px;text-align:left;background:transparent;border:none;border-bottom:1px solid var(--border-subtle);border-radius:0;font-size:13.5px;font-weight:500;color:var(--text-primary);display:flex;align-items:center;justify-content:space-between;cursor:pointer;';
   openModal({
     title: 'Demo Mode',
     drawerRight: true,
     content: `
       <div style="display:flex;flex-direction:column;">
-        <button type="button" class="demo-type-btn" data-type="presentation" data-label="Demo Presentation" style="${rowStyle}"><span>Presentation (PTR + MRP)</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
-        <button type="button" class="demo-type-btn" data-type="scheme" data-label="Demo Scheme" style="${rowStyle}"><span>Scheme (10+10 + PTR + MRP)</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
-        <button type="button" class="demo-type-btn" data-type="net_rate" data-label="Demo Net Rate" style="${rowStyle}border-bottom:none;"><span>Net Rate (Net Rate + MRP)</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+        ${sideMenuRow({ cls: 'demo-type-btn', attrs: 'data-type="presentation" data-label="Demo Presentation"', iconName: 'presentation', iconBg: '#EFF6FF', iconColor: '#1D4ED8', label: 'Presentation (PTR + MRP)' })}
+        ${sideMenuRow({ cls: 'demo-type-btn', attrs: 'data-type="scheme" data-label="Demo Scheme"', iconName: 'tag', iconBg: '#ECFDF5', iconColor: '#059669', label: 'Scheme (10+10 + PTR + MRP)' })}
+        ${sideMenuRow({ cls: 'demo-type-btn', attrs: 'data-type="net_rate" data-label="Demo Net Rate"', iconName: 'box', iconBg: '#FFFBEB', iconColor: '#D97706', label: 'Net Rate (Net Rate + MRP)', last: true })}
       </div>
     `,
     onMount: () => {
@@ -1510,44 +1535,51 @@ function openAdminPdfModal() {
   });
   const divisions = Array.from(divSet);
 
-  const rowStyle = 'width:100%;padding:13px 4px;text-align:left;background:transparent;border:none;border-bottom:1px solid var(--border-subtle);border-radius:0;font-size:13.5px;font-weight:500;color:var(--text-primary);display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;';
+  const dlBadge = `<span style="color:var(--brand-primary);display:inline-flex;">${icon('download', 16)}</span>`;
 
   openModal({
-    title: 'Download PDF',
+    title: 'Download',
     drawerRight: true,
     content: `
       <div class="form-group" style="margin-bottom:12px;">
         <label class="form-label" for="admin-pdf-division" style="font-size:12px;">Division</label>
         <select id="admin-pdf-division" class="form-control" style="font-size:13px;padding:8px 10px;">
-          <option value="all">All Divisions (${products.length})</option>
-          ${divisions.map((d) => {
-            const count = products.filter((p) => p.division === d).length;
-            return `<option value="${esc(d)}">${esc(d)} (${count})</option>`;
-          }).join('')}
+          <option value="all">All Divisions</option>
+          ${divisions.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join('')}
         </select>
       </div>
       <div style="display:flex;flex-direction:column;">
-        <button type="button" class="admin-pdf-dl-btn" data-mode="ptr" style="${rowStyle}">
-          <div>
-            <div style="font-weight:600;">PTR List (PDF)</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Brand, GST, PTR & MRP</div>
-          </div>
-          <span style="color:var(--brand-primary);display:inline-flex;">${icon('download', 16)}</span>
-        </button>
-        <button type="button" class="admin-pdf-dl-btn" data-mode="net_rate" style="${rowStyle}">
-          <div>
-            <div style="font-weight:600;">Net Rate List (PDF)</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Brand, GST, Net Rate & MRP</div>
-          </div>
-          <span style="color:var(--brand-primary);display:inline-flex;">${icon('download', 16)}</span>
-        </button>
-        <button type="button" class="admin-pdf-dl-btn" data-mode="scheme" style="${rowStyle}border-bottom:none;">
-          <div>
-            <div style="font-weight:600;">Scheme List (PDF)</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Brand, PTR, Scheme & MRP</div>
-          </div>
-          <span style="color:var(--brand-primary);display:inline-flex;">${icon('download', 16)}</span>
-        </button>
+        ${sideMenuRow({
+          cls: 'admin-pdf-dl-btn',
+          attrs: 'data-mode="ptr"',
+          iconName: 'document',
+          iconBg: '#EFF6FF',
+          iconColor: '#1D4ED8',
+          label: 'PTR List',
+          sublabel: 'Brand, Packing, PTR & MRP',
+          rightHtml: dlBadge
+        })}
+        ${sideMenuRow({
+          cls: 'admin-pdf-dl-btn',
+          attrs: 'data-mode="net_rate"',
+          iconName: 'box',
+          iconBg: '#ECFDF5',
+          iconColor: '#059669',
+          label: 'Net Rate List',
+          sublabel: 'Brand, Packing, Net Rate & MRP',
+          rightHtml: dlBadge
+        })}
+        ${sideMenuRow({
+          cls: 'admin-pdf-dl-btn',
+          attrs: 'data-mode="scheme"',
+          iconName: 'tag',
+          iconBg: '#FFFBEB',
+          iconColor: '#D97706',
+          label: 'Scheme List',
+          sublabel: 'Brand, PTR, Scheme & MRP',
+          rightHtml: dlBadge,
+          last: true
+        })}
       </div>
     `,
     footer: `<button type="button" class="btn btn-outline btn-full" id="admin-pdf-back-btn">Back</button>`,
@@ -1575,8 +1607,8 @@ function openAdminPdfModal() {
           const slugMode = mode === 'net_rate' ? 'net-rate' : mode;
           const filename = `situs-${slugMode}-list-${slugDiv}.pdf`;
           const docTitle = divVal === 'all'
-            ? `${titles[mode] || 'Price List'} (${list.length} Products)`
-            : `${divVal} — ${titles[mode] || 'Price List'} (${list.length} Products)`;
+            ? `${titles[mode] || 'Price List'}`
+            : `${divVal} — ${titles[mode] || 'Price List'}`;
 
           btn.disabled = true;
           showToast(`Generating ${titles[mode] || 'PDF'}...`, 'info', 2000);
@@ -1603,15 +1635,14 @@ function openAdminPdfModal() {
 }
 
 function openSettingsModal() {
-  const rowStyle = 'width:100%;padding:13px 4px;text-align:left;background:transparent;border:none;border-bottom:1px solid var(--border-subtle);border-radius:0;font-size:13.5px;font-weight:500;color:var(--text-primary);display:flex;align-items:center;justify-content:space-between;cursor:pointer;';
   openModal({
     title: 'Settings',
     drawerRight: true,
     content: `
       <div style="display:flex;flex-direction:column;">
-        <button type="button" id="set-catalog-btn" style="${rowStyle}"><span>Manage Catalog</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
-        <button type="button" id="set-banners-btn" style="${rowStyle}"><span>Banners</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
-        <button type="button" id="set-theme-btn" style="${rowStyle}border-bottom:none;"><span>Theme</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+        ${sideMenuRow({ id: 'set-catalog-btn', iconName: 'box', iconBg: '#EFF6FF', iconColor: '#1D4ED8', label: 'Manage Catalog' })}
+        ${sideMenuRow({ id: 'set-banners-btn', iconName: 'presentation', iconBg: '#ECFDF5', iconColor: '#059669', label: 'Banners' })}
+        ${sideMenuRow({ id: 'set-theme-btn', iconName: 'palette', iconBg: '#F5F3FF', iconColor: '#7C3AED', label: 'Theme', last: true })}
       </div>
     `,
     onMount: () => {
