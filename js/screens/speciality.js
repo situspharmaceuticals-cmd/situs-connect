@@ -62,20 +62,33 @@ function getSpecialityArt(sp, index) {
     `;
   }
 
-  // Antibiotics & Anti-Infectives (deep burgundy petri dish)
+  // Antibiotics & Anti-Infectives (deep burgundy bacteria illustration)
   if (name.includes('antibiotic') || name.includes('infective')) {
     return makeCircleArt(
-      '#881337',
+      '#9F1239',
       '#4C0519',
-      'M32 72 L68 32 L98 62 L98 98 L58 98 Z',
+      'M30 70 L70 30 L98 58 L98 98 L52 98 Z',
       `
-        <circle cx="50" cy="50" r="28" fill="#FFFFFF" />
-        <ellipse cx="43" cy="40" rx="11" ry="4.5" transform="rotate(-28 43 40)" fill="#881337" />
-        <circle cx="37" cy="58" r="5" fill="#881337" />
-        <circle cx="60" cy="56" r="7" fill="#881337" />
-        <circle cx="60" cy="56" r="2.6" fill="#FFFFFF" />
-        <circle cx="59" cy="36" r="3.2" fill="#881337" />
-        <circle cx="48" cy="67" r="2.6" fill="#881337" />
+        <!-- Central rod bacterium with capsule wall, flagella & ribosomes -->
+        <g transform="rotate(-24 50 52)">
+          <!-- Flagella tails -->
+          <path d="M26 48 C18 44 16 52 10 49" stroke="#FDA4AF" stroke-width="2.4" fill="none" stroke-linecap="round" />
+          <path d="M26 54 C18 56 17 64 11 62" stroke="#FDA4AF" stroke-width="2.4" fill="none" stroke-linecap="round" />
+          <!-- Pili / outer spikes -->
+          <path d="M35 39 V34 M45 38 V33 M55 38 V33 M65 39 V34 M35 63 V68 M45 64 V69 M55 64 V69 M65 63 V68" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+          <!-- Rod capsule body -->
+          <rect x="27" y="40" width="44" height="22" rx="11" fill="#FFFFFF" />
+          <!-- Inner cytoplasm & nucleoid coil -->
+          <rect x="31" y="44" width="36" height="14" rx="7" fill="#FFE4E6" />
+          <path d="M36 51 C40 46 44 56 49 51 C54 46 58 55 62 50" stroke="#9F1239" stroke-width="2.8" fill="none" stroke-linecap="round" />
+        </g>
+        <!-- Companion spiky coccus microbe -->
+        <circle cx="71" cy="29" r="9" fill="#FFFFFF" />
+        <path d="M71 16 V20 M71 38 V42 M58 29 H62 M80 29 H84 M62 20 L65 23 M77 35 L80 38 M80 20 L77 23 M65 35 L62 38" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+        <circle cx="71" cy="29" r="3.6" fill="#FB7185" />
+        <!-- Small diplococcus -->
+        <circle cx="30" cy="73" r="5" fill="#FECDD3" />
+        <circle cx="38" cy="75" r="4.2" fill="#FFFFFF" />
       `,
       uid
     );
@@ -115,17 +128,25 @@ function getSpecialityArt(sp, index) {
     );
   }
 
-  // Respules / Asthma (vivid purple detailed lungs)
+  // Respules / Asthma (vivid purple inhaler + inhalation aerosol mist)
   if (name.includes('respule') || name.includes('asthma') || name.includes('pulmo')) {
     return makeCircleArt(
       '#7C3AED',
       '#4C1D95',
-      'M28 72 L55 24 L98 67 L98 98 L54 98 Z',
+      'M26 74 L68 24 L98 54 L98 98 L52 98 Z',
       `
-        <path d="M47 24h6v18l-10 8M53 42l10 8" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" fill="none" />
-        <path d="M45 39 C32 40 24 52 24 67 C24 74 30 77 38 74 C43 72 46 66 46 57 Z" fill="#FFFFFF" />
-        <path d="M55 39 C68 40 76 52 76 67 C76 74 70 77 62 74 C57 72 54 66 54 57 Z" fill="#FFFFFF" />
-        <path d="M36 53l-6 9M40 58l-4 9M64 53l6 9M60 58l4 9" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" />
+        <!-- Metered-dose inhaler body + top canister -->
+        <rect x="33" y="20" width="14" height="16" rx="3" fill="#DDD6FE" />
+        <path d="M28 31 H52 V56 L66 56 V71 H35 C30.5 71 28 67.5 28 63 Z" fill="#FFFFFF" />
+        <!-- Canister window accent -->
+        <rect x="34" y="37" width="12" height="16" rx="2.5" fill="#7C3AED" opacity="0.22" />
+        <!-- Mouthpiece rim -->
+        <rect x="64" y="54.5" width="4.5" height="18" rx="2" fill="#EDE9FE" />
+        <!-- Inhalation mist spray puff -->
+        <circle cx="74" cy="63" r="2.6" fill="#FFFFFF" />
+        <circle cx="81" cy="57" r="3.4" fill="#EDE9FE" />
+        <circle cx="82" cy="69" r="3.1" fill="#DDD6FE" />
+        <circle cx="88" cy="63" r="2.3" fill="#FFFFFF" opacity="0.9" />
       `,
       uid
     );
@@ -160,17 +181,26 @@ function getSpecialityArt(sp, index) {
     );
   }
 
-  // Gynecology (coral pink hand + mother & child)
+  // Gynecology (rose pink woman portrait silhouette + Venus accent)
   if (name.includes('gyn') || name.includes('fertil') || name.includes('obs')) {
     return makeCircleArt(
-      '#F472B6',
-      '#BE185D',
-      'M28 76 L68 32 L98 62 L98 98 L50 98 Z',
+      '#EC4899',
+      '#9D174D',
+      'M28 76 L68 30 L98 60 L98 98 L50 98 Z',
       `
-        <circle cx="50" cy="44" r="19" fill="#FFFFFF" />
-        <path d="M45 35c3 0 5 2 5 5 0 4-4 7-7 10 3 2 8 2 11 0-2-3-1-8 2-10-4-4-8-5-11-5z" fill="#F472B6" />
-        <circle cx="45" cy="36" r="2.5" fill="#F472B6" />
-        <path d="M26 67 C34 64 42 69 50 69 L68 65 C71 64 73 67 70 69 L53 76 C43 78 32 74 26 71 Z" fill="#FFFFFF" />
+        <!-- Flowing hair & woman portrait -->
+        <path d="M50 22 C35 22 28 33 28 46 C28 54 31 58 34 61 C36 56 37 49 37 43 C41 43 45 39 50 35 C55 39 59 43 63 43 C63 49 64 56 66 61 C69 58 72 54 72 46 C72 33 65 22 50 22 Z" fill="#FBCFE8" />
+        <!-- Face & neck -->
+        <circle cx="50" cy="42" r="12" fill="#FFFFFF" />
+        <!-- Smiling gentle eyes & lips -->
+        <circle cx="45.5" cy="41.5" r="1.4" fill="#DB2777" />
+        <circle cx="54.5" cy="41.5" r="1.4" fill="#DB2777" />
+        <path d="M46.5 46.5 Q50 49.5 53.5 46.5" stroke="#DB2777" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        <!-- Shoulders silhouette -->
+        <path d="M27 78 C29 63 39 57 50 57 C61 57 71 63 73 78 Z" fill="#FFFFFF" />
+        <!-- Venus / Care badge -->
+        <circle cx="50" cy="68" r="5" fill="#EC4899" opacity="0.88" />
+        <path d="M50 73 V78 M47 76 H53" stroke="#EC4899" stroke-width="2" stroke-linecap="round" />
       `,
       uid
     );
@@ -194,15 +224,22 @@ function getSpecialityArt(sp, index) {
     );
   }
 
-  // Dermatology / Skincare (vivid magenta feather & droplet)
+  // Dermatology / Skincare (vivid magenta glowing skincare serum dropper & radiant face)
   if (name.includes('derm') || name.includes('skin') || name.includes('acne') || name.includes('cosmetic')) {
     return makeCircleArt(
       '#DB2777',
       '#831843',
-      'M24 68 L74 32 L98 56 L98 98 L54 98 Z',
+      'M28 74 L74 30 L98 54 L98 98 L50 98 Z',
       `
-        <path d="M38 24 C38 24 44 33 44 37 A6 6 0 1 1 32 37 C32 33 38 24 38 24 Z" fill="#FFFFFF" />
-        <path d="M22 60 C38 64 62 56 76 38 C64 40 48 45 38 52 C44 48 56 44 70 40 C58 58 38 67 22 60 Z" fill="#FFFFFF" />
+        <!-- Skincare face outline with radiant glow -->
+        <path d="M44 26 C31 26 23 36 23 50 C23 64 33 74 44 74 C53 74 60 68 62 59 C59 59 56 56 56 51 C56 44 61 38 61 38 C58 30 52 26 44 26 Z" fill="#FFFFFF" />
+        <path d="M29 38 C33 32 42 30 50 33" stroke="#F472B6" stroke-width="2.4" fill="none" stroke-linecap="round" />
+        <path d="M35 47 Q38 45 41 47" stroke="#DB2777" stroke-width="2" fill="none" stroke-linecap="round" />
+        <path d="M36 58 Q42 62 47 58" stroke="#DB2777" stroke-width="2" fill="none" stroke-linecap="round" />
+        <!-- Hydrating skincare serum drop + sparkles -->
+        <path d="M72 37 C72 37 81 48 81 55 A9 9 0 1 1 63 55 C63 48 72 37 72 37 Z" fill="#FCE7F3" />
+        <path d="M72 20 L74 25 L79 27 L74 29 L72 34 L70 29 L65 27 L70 25 Z" fill="#FFFFFF" />
+        <circle cx="58" cy="24" r="2.2" fill="#FBCFE8" />
       `,
       uid
     );
@@ -222,16 +259,25 @@ function getSpecialityArt(sp, index) {
     );
   }
 
-  // Diabetic (indigo drop + wellness figure)
+  // Diabetic (deep indigo glucometer & blood glucose drop)
   if (name.includes('diab') || name.includes('sugar') || name.includes('endocrin')) {
     return makeCircleArt(
-      '#6366F1',
+      '#4F46E5',
       '#312E81',
-      'M34 72 L64 26 L98 60 L98 98 L56 98 Z',
+      'M30 74 L70 24 L98 52 L98 98 L52 98 Z',
       `
-        <path d="M50 20 C50 20 71 45 71 58 A21 21 0 1 1 29 58 C29 45 50 20 50 20 Z" fill="#FFFFFF" />
-        <circle cx="50" cy="48" r="5" fill="#6366F1" />
-        <path d="M36 53 C42 63 58 63 64 53 C60 68 53 74 50 78 C47 74 40 68 36 53 Z" fill="#6366F1" />
+        <!-- Glucometer body -->
+        <rect x="27" y="21" width="38" height="48" rx="10" fill="#FFFFFF" />
+        <!-- Digital screen -->
+        <rect x="33" y="28" width="26" height="19" rx="4" fill="#312E81" />
+        <text x="46" y="42" text-anchor="middle" font-size="11.5" font-weight="800" fill="#A5F3FC" font-family="Arial,sans-serif">105</text>
+        <!-- Control buttons -->
+        <circle cx="40" cy="56" r="3" fill="#C7D2FE" />
+        <circle cx="52" cy="56" r="3" fill="#C7D2FE" />
+        <!-- Test strip sticking out bottom -->
+        <rect x="42" y="68" width="8" height="10" rx="1.5" fill="#E0E7FF" />
+        <!-- Vivid blood drop right beside test strip -->
+        <path d="M72 44 C72 44 82 57 82 64 A10 10 0 1 1 62 64 C62 57 72 44 72 44 Z" fill="#FB7185" stroke="#FFFFFF" stroke-width="2" />
       `,
       uid
     );
@@ -273,19 +319,25 @@ function getSpecialityArt(sp, index) {
     );
   }
 
-  // Analgesic & Anti-Inflammatory (orange/red capsule & relief spark)
+  // Analgesic & Anti-Inflammatory (vibrant orange-red pain killer scored pill + pain-relief waves)
   if (name.includes('analges') || name.includes('pain') || name.includes('inflam')) {
     return makeCircleArt(
       '#EA580C',
       '#9A3412',
-      'M30 72 L70 30 L98 58 L98 98 L52 98 Z',
+      'M30 72 L70 28 L98 56 L98 98 L52 98 Z',
       `
-        <g transform="rotate(-35 50 50)">
-          <rect x="26" y="38" width="24" height="24" rx="12" fill="#FFFFFF" />
-          <rect x="46" y="38" width="28" height="24" rx="12" fill="#FED7AA" />
-          <line x1="50" y1="38" x2="50" y2="62" stroke="#EA580C" stroke-width="2.5" />
+        <!-- Radiating pain-relief target rings -->
+        <circle cx="50" cy="50" r="31" fill="none" stroke="#FED7AA" stroke-width="2.2" stroke-dasharray="6 5" />
+        <circle cx="50" cy="50" r="24" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.55" />
+        <!-- Pain-killer scored tablet + lightning relief -->
+        <g transform="rotate(-25 46 53)">
+          <rect x="26" y="42" width="40" height="21" rx="10.5" fill="#FFFFFF" />
+          <path d="M46 42 V63" stroke="#EA580C" stroke-width="2.8" />
+          <rect x="47.4" y="42" width="18.6" height="21" rx="9" fill="#FFEDD5" />
         </g>
-        <path d="M68 24 L62 36 L69 36 L64 47" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <!-- Sharp relief bolt badge -->
+        <circle cx="71" cy="29" r="10.5" fill="#FFFFFF" />
+        <path d="M73 21 L67 30 H72 L69 37 L76 28 H71 Z" fill="#EA580C" />
       `,
       uid
     );
