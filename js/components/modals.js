@@ -321,10 +321,7 @@ export function openFullImageViewer({ src, title = '', subtitle = '', caption = 
 export function openProductDetailModal(productId) {
   const state = store.getState();
   const config = store.getConfig();
-  const filteredList = store.getFilteredProducts();
-  const navList = filteredList.some((p) => p.id === productId) ? filteredList : state.products;
-  const currentIdx = navList.findIndex((p) => p.id === productId);
-  const prod = currentIdx >= 0 ? navList[currentIdx] : state.products.find((p) => p.id === productId);
+  const prod = state.products.find((p) => p.id === productId);
   if (!prod) return;
 
   const fsRoot = document.getElementById('fullscreen-root');
@@ -447,20 +444,9 @@ export function openProductDetailModal(productId) {
             </div>
           </div>
 
-          ${navList.length > 1 ? `
-            <button type="button" id="pd-prev-btn" class="pd-nav-arrow prev" aria-label="Previous product">
-              ${icon('back', 17)}
-            </button>
-            <button type="button" id="pd-next-btn" class="pd-nav-arrow next" aria-label="Next product">
-              ${icon('chevronRight', 17)}
-            </button>
-          ` : ''}
-
           <div class="pd-hero-img-wrap" id="pd-open-hd-img" role="button" tabindex="0" aria-label="Open full HD image">
             <img src="${imgSrc}" alt="${esc(prod.brandName)}" />
           </div>
-
-          <div class="pd-hero-dots"><span class="pd-hero-dot-active"></span></div>
         </div>
 
         <div class="pd-details-body">
@@ -538,39 +524,19 @@ export function openProductDetailModal(productId) {
     fsRoot.innerHTML = '';
   };
 
-  const navigateProduct = (step) => {
-    if (navList.length <= 1 || currentIdx < 0) return;
-    const nextIdx = (currentIdx + step + navList.length) % navList.length;
-    unsubCart();
-    window.removeEventListener('keydown', onPageKeyDown);
-    openProductDetailModal(navList[nextIdx].id);
-  };
-
   const onPageKeyDown = (e) => {
     if (document.getElementById('hd-image-viewer')) return;
     if (document.getElementById('modal-root')?.classList.contains('open')) return;
     if (e.key === 'Escape') closeFullPage();
-    else if (e.key === 'ArrowLeft') navigateProduct(-1);
-    else if (e.key === 'ArrowRight') navigateProduct(1);
   };
   window.addEventListener('keydown', onPageKeyDown);
 
   document.getElementById('pd-back-btn')?.addEventListener('click', closeFullPage);
-  document.getElementById('pd-prev-btn')?.addEventListener('click', () => navigateProduct(-1));
-  document.getElementById('pd-next-btn')?.addEventListener('click', () => navigateProduct(1));
 
   document.getElementById('pd-cart-btn')?.addEventListener('click', openCartModal);
 
-  document.getElementById('pd-share-btn')?.addEventListener('click', async () => {
-    const shareText = `${prod.brandName} — ${prod.composition} (${prod.packing}, ${prod.form})`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: prod.brandName, text: shareText });
-        return;
-      } catch {}
-    }
-    await navigator.clipboard?.writeText(shareText).catch(() => {});
-    showToast('Product details copied to share!', 'success');
+  document.getElementById('pd-share-btn')?.addEventListener('click', () => {
+    shareProductWithImage({ prod, imgSrc, config, isCustomer, custType, cur, ptrPrice, netPrice, schemeLabel });
   });
 
   const openHd = () => {
@@ -1017,10 +983,42 @@ export function openNotificationsModal() {
 /* ================================================================
    6. USER PROFILE DRAWER + OTP EDIT, RESET PASSWORD, SAVED ITEMS, CUSTOMIZER
 ================================================================ */
+function getFavoriteProducts(state) {
+  const isAdmin = state.userRole === 'admin';
+  const savedIds = state.savedProductIds || [];
+  const savedSet = new Set(savedIds);
+  const qtyByProd = {};
+
+  if (!isAdmin) {
+    const userPhone = (state.user?.phone || '').replace(/\D/g, '').slice(-10);
+    const relevantOrders = (state.orders || []).filter(
+      (o) =>
+        o.customerId === state.currentCustomerId ||
+        (o.customerPhone && o.customerPhone.replace(/\D/g, '').slice(-10) === userPhone)
+    );
+    relevantOrders.forEach((o) => {
+      (o.items || []).forEach((it) => {
+        qtyByProd[it.productId] = (qtyByProd[it.productId] || 0) + Number(it.qty || 0);
+        savedSet.add(it.productId);
+      });
+    });
+  }
+
+  return (state.products || [])
+    .filter((p) => savedSet.has(p.id))
+    .sort((a, b) => {
+      const aHeart = savedIds.includes(a.id) ? 1 : 0;
+      const bHeart = savedIds.includes(b.id) ? 1 : 0;
+      if (aHeart !== bHeart) return bHeart - aHeart;
+      return (qtyByProd[b.id] || 0) - (qtyByProd[a.id] || 0);
+    });
+}
+
 export function openProfileDrawer() {
   const state = store.getState();
   const config = store.getConfig();
   const isAdmin = state.userRole === 'admin';
+  const favCount = getFavoriteProducts(state).length;
   const initials = (state.user.name || 'SP').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
   const badgeText = isAdmin ? (config.brand.shortCode || 'AD') : initials;
@@ -1041,11 +1039,12 @@ export function openProfileDrawer() {
       <div style="display:flex;flex-direction:column;">
         ${isAdmin ? `
           <button type="button" id="prof-customers-btn" style="${itemStyle}"><span>Customers</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+          <button type="button" id="prof-saved-btn" style="${itemStyle}"><span>Favorites (${favCount})</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
           <button type="button" id="prof-demo-btn" style="${itemStyle}"><span>Demo</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
           <button type="button" id="prof-pdf-btn" style="${itemStyle}"><span>Download PDF</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
           <button type="button" id="prof-settings-btn" style="${itemStyle}"><span>Settings</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
         ` : `
-          <button type="button" id="prof-saved-btn" style="${itemStyle}"><span>Favorites (${state.savedProductIds.length})</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+          <button type="button" id="prof-saved-btn" style="${itemStyle}"><span>Favorites (${favCount})</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
           <button type="button" id="prof-theme-btn" style="${itemStyle}"><span>Theme</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
         `}
         <button type="button" id="prof-contact-btn" style="${itemStyle}border-bottom:none;"><span>Contact Us</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
@@ -1585,34 +1584,141 @@ function openContactUsModal() {
   });
 }
 
+async function imageSrcToPngBlob(src) {
+  return new Promise((resolve) => {
+    if (!src) return resolve(null);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const w = Math.max(img.naturalWidth || 0, 900);
+        const h = img.naturalHeight && img.naturalWidth
+          ? Math.round((w * img.naturalHeight) / img.naturalWidth)
+          : 840;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob((blob) => resolve(blob), 'image/png');
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function shareProductWithImage({ prod, imgSrc, config, isCustomer, custType, cur, ptrPrice, netPrice, schemeLabel }) {
+  const rateLine = isCustomer
+    ? (custType === 'net_rate'
+        ? `MRP: ${cur}${prod.mrp} | Net Rate: ${cur}${netPrice}`
+        : custType === 'scheme'
+        ? `MRP: ${cur}${prod.mrp} | PTR: ${cur}${ptrPrice} | Scheme: ${schemeLabel}`
+        : `MRP: ${cur}${prod.mrp} | PTR: ${cur}${ptrPrice}`)
+    : `MRP: ${cur}${prod.mrp} | PTR: ${cur}${ptrPrice} | Net Rate: ${cur}${netPrice} | Scheme: ${schemeLabel}`;
+
+  const lines = [
+    `*${prod.brandName}*`,
+    `Composition: ${prod.composition}`,
+    `Packing: ${prod.packing || '-'} | Form: ${prod.form || '-'}`,
+    prod.division ? `Division: ${prod.division}` : '',
+    rateLine,
+    prod.indications ? `Indications: ${prod.indications}` : '',
+    '',
+    `${config.brand.appName} • https://situspharma.online`
+  ].filter(Boolean);
+  const shareText = lines.join('\n');
+
+  const pngBlob = await imageSrcToPngBlob(imgSrc);
+  const safeName = String(prod.brandName || 'product').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const fileName = `${safeName}.png`;
+  const shareFile = pngBlob ? new File([pngBlob], fileName, { type: 'image/png' }) : null;
+
+  if (shareFile && navigator.canShare && navigator.canShare({ files: [shareFile] })) {
+    try {
+      await navigator.share({
+        title: prod.brandName,
+        text: shareText,
+        files: [shareFile]
+      });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+
+  const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+  openModal({
+    title: `Share ${prod.brandName}`,
+    content: `
+      <div style="display:flex;gap:12px;align-items:center;padding:12px;background:var(--bg-input,#F8FAFC);border:1px solid var(--border-subtle);border-radius:12px;margin-bottom:12px;">
+        <img src="${imgSrc}" alt="${esc(prod.brandName)}" style="width:68px;height:68px;object-fit:contain;background:#FFFFFF;border-radius:10px;padding:4px;border:1px solid var(--border-subtle);flex-shrink:0;" />
+        <div style="min-width:0;font-size:12px;color:var(--text-secondary);line-height:1.45;">
+          <div style="font-size:14px;font-weight:800;color:var(--text-primary);margin-bottom:2px;">${esc(prod.brandName)}</div>
+          <div>${esc(prod.composition)}</div>
+          <div style="font-weight:700;color:var(--brand-primary);margin-top:3px;">${esc(rateLine)}</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${navigator.share ? `<button type="button" id="share-native-btn" class="btn btn-primary btn-full">${icon('share', 16)} Share to Apps</button>` : ''}
+        <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-full" style="background:#25D366;border-color:#25D366;text-decoration:none;text-align:center;">
+          ${icon('whatsapp', 16)} Share Details on WhatsApp
+        </a>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" id="share-copy-text-btn" class="btn btn-secondary">Copy Details</button>
+          <button type="button" id="share-dl-img-btn" class="btn btn-outline">${icon('download', 15)} Save Image</button>
+        </div>
+        ${pngBlob && window.ClipboardItem ? `<button type="button" id="share-copy-img-btn" class="btn btn-outline btn-full">Copy Image to Clipboard</button>` : ''}
+      </div>
+    `,
+    onMount: () => {
+      document.getElementById('share-native-btn')?.addEventListener('click', async () => {
+        try {
+          if (shareFile && navigator.canShare?.({ files: [shareFile] })) {
+            await navigator.share({ title: prod.brandName, text: shareText, files: [shareFile] });
+          } else {
+            await navigator.share({ title: prod.brandName, text: shareText });
+          }
+          closeModal();
+        } catch {}
+      });
+      document.getElementById('share-copy-text-btn')?.addEventListener('click', async () => {
+        await navigator.clipboard?.writeText(shareText).catch(() => {});
+        showToast('Product details copied!', 'success');
+      });
+      document.getElementById('share-dl-img-btn')?.addEventListener('click', () => {
+        if (pngBlob) {
+          triggerBlobDownload(pngBlob, fileName);
+          showToast(`Saved ${fileName}`, 'success');
+        }
+      });
+      document.getElementById('share-copy-img-btn')?.addEventListener('click', async () => {
+        if (!pngBlob || !window.ClipboardItem) return;
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+          showToast('Image copied to clipboard!', 'success');
+        } catch {
+          showToast('Use Save Image to attach picture', 'info');
+        }
+      });
+    }
+  });
+}
+
 function openSavedItemsModal() {
   const state = store.getState();
   const config = store.getConfig();
-  const isAdmin = state.userRole === 'admin';
-  const relevantOrders = isAdmin
-    ? state.orders
-    : state.orders.filter(
-        (o) =>
-          o.customerId === state.currentCustomerId ||
-          (o.customerPhone && o.customerPhone.replace(/\D/g, '').slice(-10) === (state.user.phone || '').replace(/\D/g, '').slice(-10))
-      );
-
-  const qtyByProd = {};
-  relevantOrders.forEach((o) => {
-    (o.items || []).forEach((it) => {
-      qtyByProd[it.productId] = (qtyByProd[it.productId] || 0) + Number(it.qty || 0);
-    });
-  });
-
-  const savedSet = new Set([...(state.savedProductIds || []), ...Object.keys(qtyByProd)]);
-  const saved = state.products
-    .filter((p) => savedSet.has(p.id))
-    .sort((a, b) => (qtyByProd[b.id] || 0) - (qtyByProd[a.id] || 0));
+  const savedIds = state.savedProductIds || [];
+  const saved = getFavoriteProducts(state);
 
   openModal({
     title: `Favorites (${saved.length})`,
     content: saved.length === 0
-      ? `<div class="empty-state" style="border:none;"><h3>No favorites yet</h3><p>Products you order or save will appear here.</p></div>`
+      ? `<div class="empty-state" style="border:none;"><h3>No favorites yet</h3><p>Tap the heart button on any product to add it to Favorites.</p></div>`
       : `
         <div style="overflow-x:auto;">
           <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
@@ -1620,26 +1726,47 @@ function openSavedItemsModal() {
               <tr style="border-bottom:1px solid var(--border-subtle);text-align:left;color:var(--text-muted);font-size:11px;">
                 <th style="padding:6px 4px;">Image</th>
                 <th style="padding:6px 6px;">Brand Name</th>
-                <th style="padding:6px 4px;text-align:right;">Add</th>
+                <th style="padding:6px 4px;text-align:right;">Action</th>
               </tr>
             </thead>
             <tbody>
-              ${saved.map((p) => `
-                <tr style="border-bottom:1px solid var(--border-subtle);">
-                  <td style="padding:8px 4px;width:44px;">
-                    <img src="${getProductPackagingSrc(p, config.brand.appName)}" alt="" style="width:36px;height:36px;object-fit:contain;border-radius:6px;background:#F8FAFC;" />
-                  </td>
-                  <td style="padding:8px 6px;font-weight:700;color:var(--text-primary);">${esc(p.brandName)}</td>
-                  <td style="padding:8px 4px;text-align:right;">
-                    <button type="button" class="btn btn-sm btn-secondary saved-add-btn" data-id="${esc(p.id)}" style="padding:4px 10px;font-size:11.5px;">+ Add</button>
-                  </td>
-                </tr>
-              `).join('')}
+              ${saved.map((p) => {
+                const isHearted = savedIds.includes(p.id);
+                return `
+                  <tr style="border-bottom:1px solid var(--border-subtle);">
+                    <td style="padding:8px 4px;width:44px;cursor:pointer;" class="saved-open-prod" data-id="${esc(p.id)}">
+                      <img src="${getProductPackagingSrc(p, config.brand.appName)}" alt="" style="width:36px;height:36px;object-fit:contain;border-radius:6px;background:#F8FAFC;" />
+                    </td>
+                    <td style="padding:8px 6px;font-weight:700;color:var(--text-primary);cursor:pointer;" class="saved-open-prod" data-id="${esc(p.id)}">
+                      <div>${esc(p.brandName)}</div>
+                      <div style="font-size:11px;font-weight:500;color:var(--text-muted);">${esc(p.form)} • ${esc(p.packing)}</div>
+                    </td>
+                    <td style="padding:8px 4px;text-align:right;white-space:nowrap;">
+                      ${isHearted ? `
+                        <button type="button" class="btn btn-sm btn-outline saved-unheart-btn" data-id="${esc(p.id)}" aria-label="Remove favorite" style="padding:4px 7px;color:var(--accent-red);margin-right:4px;">♥</button>
+                      ` : ''}
+                      <button type="button" class="btn btn-sm btn-secondary saved-add-btn" data-id="${esc(p.id)}" style="padding:4px 10px;font-size:11.5px;">+ Add</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
             </tbody>
           </table>
         </div>
       `,
     onMount: () => {
+      document.querySelectorAll('.saved-open-prod').forEach((el) => {
+        el.addEventListener('click', () => {
+          closeModal();
+          openProductDetailModal(el.dataset.id);
+        });
+      });
+      document.querySelectorAll('.saved-unheart-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          store.toggleSavedProduct(btn.dataset.id);
+          openSavedItemsModal();
+        });
+      });
       document.querySelectorAll('.saved-add-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           closeModal();
