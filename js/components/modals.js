@@ -13,17 +13,153 @@ function esc(str = '') {
     .replace(/'/g, '&#39;');
 }
 
-export function closeModal() {
+const overlayStack = [];
+let pendingPopSlots = 0;
+let pendingAddedStates = [];
+let syncScheduled = false;
+let ignoreNextPopCount = 0;
+let deferredAfterGo = [];
+let activeFullPageClose = null;
+let activeImageViewerDomClose = null;
+let routePopHandler = null;
+let historySeq = 0;
+
+export function setRoutePopHandler(fn) {
+  routePopHandler = fn;
+}
+
+function flushHistorySync() {
+  syncScheduled = false;
+  const pops = pendingPopSlots;
+  const adds = pendingAddedStates;
+  pendingPopSlots = 0;
+  pendingAddedStates = [];
+
+  if (pops === 0 && adds.length === 0) return;
+
+  if (pops === 0) {
+    for (const st of adds) {
+      history.pushState(st, '');
+    }
+    return;
+  }
+
+  if (adds.length === 0) {
+    ignoreNextPopCount += pops;
+    history.go(-pops);
+    return;
+  }
+
+  const goBackSteps = pops - 1;
+  const applyAdds = () => {
+    history.replaceState(adds[0], '');
+    for (let i = 1; i < adds.length; i += 1) {
+      history.pushState(adds[i], '');
+    }
+  };
+
+  if (goBackSteps === 0) {
+    applyAdds();
+  } else {
+    deferredAfterGo.push(applyAdds);
+    ignoreNextPopCount += goBackSteps;
+    history.go(-goBackSteps);
+  }
+}
+
+function scheduleHistorySync() {
+  if (syncScheduled) return;
+  syncScheduled = true;
+  queueMicrotask(flushHistorySync);
+}
+
+export function pushRouteHistory(tab, subScreen) {
+  const routeState = { situsRoute: true, tab, subScreen: subScreen ?? null };
+  if (pendingPopSlots === 0 && !syncScheduled) {
+    history.pushState(routeState, '');
+    return;
+  }
+  pendingAddedStates.push(routeState);
+  scheduleHistorySync();
+}
+
+function pushBackLayer(id, closeFn) {
+  const existingIdx = overlayStack.findIndex((item) => item.id === id);
+  if (existingIdx >= 0) {
+    overlayStack[existingIdx].close = closeFn;
+    return;
+  }
+  overlayStack.push({ id, close: closeFn });
+  const overlayState = { situsOverlay: true, id, seq: ++historySeq };
+  if (pendingPopSlots === 0 && !syncScheduled) {
+    history.pushState(overlayState, '');
+    return;
+  }
+  pendingAddedStates.push(overlayState);
+  scheduleHistorySync();
+}
+
+function removeBackLayer(id) {
+  const idx = overlayStack.findIndex((item) => item.id === id);
+  if (idx < 0) return;
+  overlayStack.splice(idx, 1);
+  let unsyncedIdx = -1;
+  for (let i = pendingAddedStates.length - 1; i >= 0; i -= 1) {
+    if (pendingAddedStates[i]?.situsOverlay && pendingAddedStates[i]?.id === id) {
+      unsyncedIdx = i;
+      break;
+    }
+  }
+  if (unsyncedIdx >= 0) {
+    pendingAddedStates.splice(unsyncedIdx, 1);
+  } else {
+    pendingPopSlots += 1;
+    scheduleHistorySync();
+  }
+}
+
+window.addEventListener('popstate', (e) => {
+  if (ignoreNextPopCount > 0) {
+    ignoreNextPopCount -= 1;
+    if (ignoreNextPopCount === 0 && deferredAfterGo.length > 0) {
+      const fns = deferredAfterGo.splice(0, deferredAfterGo.length);
+      for (const fn of fns) fn();
+    }
+    return;
+  }
+  if (overlayStack.length > 0) {
+    const top = overlayStack.pop();
+    if (top) {
+      try {
+        top.close({ fromPopstate: true });
+      } catch {}
+    }
+    return;
+  }
+  if (e.state?.situsRoute && typeof routePopHandler === 'function') {
+    routePopHandler(e.state);
+  }
+});
+
+function closeModalDom() {
   const root = document.getElementById('modal-root');
   if (!root) return;
   root.classList.remove('open');
   root.innerHTML = '';
 }
 
+export function closeModal() {
+  removeBackLayer('modal');
+  closeModalDom();
+}
+
 export function openModal({ title = '', content = '', footer = '', wide = false, drawerRight = false, onMount }) {
   const root = document.getElementById('modal-root');
   if (!root) return;
 
+  if (!root.classList.contains('open')) {
+    pushBackLayer('modal', () => closeModalDom());
+  }
   root.classList.add('open');
   root.innerHTML = `
     <div class="modal-backdrop ${drawerRight ? 'align-right' : ''}" id="modal-backdrop">
@@ -156,7 +292,7 @@ export function openQuantityModal(productId) {
 /* ================================================================
    2. FULL-PAGE PRODUCT VIEW & HD IMAGE VIEWER
 ================================================================ */
-export function openFullImageViewer({ src, title = '', subtitle = '', caption = '' }) {
+export function openFullImageViewer({ src, title = '' }) {
   const fsRoot = document.getElementById('fullscreen-root');
   if (!fsRoot || !src) return;
 
@@ -167,155 +303,46 @@ export function openFullImageViewer({ src, title = '', subtitle = '', caption = 
   overlay.className = 'hd-image-overlay';
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', `${title || 'Product'} HD Image`);
+  overlay.setAttribute('aria-label', `${title || 'Product'} Image`);
 
   overlay.innerHTML = `
-    <div class="hd-image-topbar">
-      <div style="min-width:0;flex:1;">
-        <div style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(title)}</div>
-        ${subtitle ? `<div style="font-size:11.5px;color:#94A3B8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(subtitle)}</div>` : ''}
-      </div>
-      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-        <button type="button" id="hd-zoom-out" class="hd-zoom-btn" aria-label="Zoom out">−</button>
-        <span id="hd-zoom-label" style="font-size:12px;font-weight:700;min-width:42px;text-align:center;color:#E2E8F0;">100%</span>
-        <button type="button" id="hd-zoom-in" class="hd-zoom-btn" aria-label="Zoom in">+</button>
-        <button type="button" id="hd-viewer-close" class="hd-zoom-btn" aria-label="Close HD Image" style="margin-left:4px;background:rgba(255,255,255,0.2);">
-          ${icon('close', 16)}
-        </button>
-      </div>
-    </div>
+    <button type="button" id="hd-viewer-close" class="pd-circle-btn hd-close-float" aria-label="Close Image">
+      ${icon('close', 18)}
+    </button>
     <div class="hd-image-stage" id="hd-image-stage">
       <img id="hd-viewer-img" src="${src}" alt="${esc(title)}" />
-    </div>
-    <div class="hd-image-caption">
-      ${caption ? `<div style="font-size:12.5px;font-weight:600;color:#E2E8F0;">${esc(caption)}</div>` : ''}
-      <div style="font-size:11px;color:#94A3B8;margin-top:2px;">Double-tap or use + / − to zoom • Drag to pan when zoomed</div>
     </div>
   `;
 
   fsRoot.appendChild(overlay);
 
-  const imgEl = document.getElementById('hd-viewer-img');
   const stageEl = document.getElementById('hd-image-stage');
-  const zoomLabel = document.getElementById('hd-zoom-label');
-  const zoomSteps = [1, 1.5, 2, 3];
-  let scale = 1;
-  let tx = 0;
-  let ty = 0;
-  let dragging = false;
-  let moved = false;
-  let startX = 0;
-  let startY = 0;
-  let startTx = 0;
-  let startTy = 0;
-
-  const applyTransform = (animate = true) => {
-    if (!imgEl) return;
-    if (scale <= 1) {
-      tx = 0;
-      ty = 0;
-    }
-    imgEl.style.transition = animate ? 'transform 0.16s ease-out' : 'none';
-    imgEl.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
-    imgEl.style.cursor = scale > 1 ? (dragging ? 'grabbing' : 'grab') : 'zoom-in';
-    if (zoomLabel) zoomLabel.textContent = `${Math.round(scale * 100)}%`;
-  };
-
-  const setScale = (next) => {
-    scale = Math.max(1, Math.min(3, next));
-    applyTransform(true);
-  };
-
-  const closeViewer = () => {
+  const closeViewerDom = () => {
     window.removeEventListener('keydown', onKeyDown, true);
+    if (activeImageViewerDomClose === closeViewerDom) activeImageViewerDomClose = null;
     overlay.remove();
   };
+  activeImageViewerDomClose = closeViewerDom;
+  const closeViewer = () => {
+    removeBackLayer('hd-image');
+    closeViewerDom();
+  };
+  pushBackLayer('hd-image', closeViewerDom);
 
   const onKeyDown = (e) => {
     if (e.key === 'Escape') {
       e.stopPropagation();
       closeViewer();
-    } else if (e.key === '+' || e.key === '=') {
-      const idx = zoomSteps.findIndex((s) => s > scale);
-      setScale(idx >= 0 ? zoomSteps[idx] : 3);
-    } else if (e.key === '-') {
-      const rev = [...zoomSteps].reverse().find((s) => s < scale);
-      setScale(rev || 1);
     }
   };
   window.addEventListener('keydown', onKeyDown, true);
 
   document.getElementById('hd-viewer-close')?.addEventListener('click', closeViewer);
-  document.getElementById('hd-zoom-in')?.addEventListener('click', () => {
-    const idx = zoomSteps.findIndex((s) => s > scale);
-    setScale(idx >= 0 ? zoomSteps[idx] : 3);
-  });
-  document.getElementById('hd-zoom-out')?.addEventListener('click', () => {
-    const rev = [...zoomSteps].reverse().find((s) => s < scale);
-    setScale(rev || 1);
-  });
-
-  imgEl?.addEventListener('dblclick', (e) => {
-    e.stopPropagation();
-    setScale(scale > 1 ? 1 : 2);
-  });
-
-  let lastTap = 0;
-  stageEl?.addEventListener('pointerdown', (e) => {
-    if (scale <= 1) return;
-    dragging = true;
-    moved = false;
-    startX = e.clientX;
-    startY = e.clientY;
-    startTx = tx;
-    startTy = ty;
-    stageEl.setPointerCapture?.(e.pointerId);
-    applyTransform(false);
-  });
-
-  stageEl?.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
-    tx = startTx + dx;
-    ty = startTy + dy;
-    applyTransform(false);
-  });
-
-  const endDrag = () => {
-    if (!dragging) return;
-    dragging = false;
-    applyTransform(false);
-  };
-  stageEl?.addEventListener('pointerup', endDrag);
-  stageEl?.addEventListener('pointercancel', endDrag);
-
   stageEl?.addEventListener('click', (e) => {
-    if (moved) {
-      moved = false;
-      return;
-    }
-    const now = Date.now();
-    if (e.target === imgEl && now - lastTap < 300) {
-      setScale(scale > 1 ? 1 : 2);
-      lastTap = 0;
-      return;
-    }
-    lastTap = now;
-    if (e.target === stageEl && scale === 1) {
+    if (e.target === stageEl) {
       closeViewer();
     }
   });
-
-  stageEl?.addEventListener(
-    'wheel',
-    (e) => {
-      e.preventDefault();
-      setScale(scale + (e.deltaY < 0 ? 0.25 : -0.25));
-    },
-    { passive: false }
-  );
 }
 
 export function openProductDetailModal(productId) {
@@ -518,11 +545,23 @@ export function openProductDetailModal(productId) {
     }
   });
 
-  const closeFullPage = () => {
+  const closeFullPageDom = () => {
     unsubCart();
     window.removeEventListener('keydown', onPageKeyDown);
+    if (typeof activeImageViewerDomClose === 'function') activeImageViewerDomClose();
+    if (activeFullPageClose === closeFullPage) activeFullPageClose = null;
     fsRoot.innerHTML = '';
   };
+  const closeFullPage = () => {
+    removeBackLayer('hd-image');
+    removeBackLayer('product-fullpage');
+    closeFullPageDom();
+  };
+  activeFullPageClose = closeFullPage;
+  pushBackLayer('product-fullpage', () => {
+    removeBackLayer('hd-image');
+    closeFullPageDom();
+  });
 
   const onPageKeyDown = (e) => {
     if (document.getElementById('hd-image-viewer')) return;
@@ -744,7 +783,8 @@ export function openCartModal() {
         `,
         onMount: () => {
           document.getElementById('empty-cart-browse')?.addEventListener('click', () => {
-            document.getElementById('product-fullpage-view')?.remove();
+            if (typeof activeFullPageClose === 'function') activeFullPageClose();
+            else document.getElementById('product-fullpage-view')?.remove();
             closeModal();
             store.navigate('products');
           });
@@ -880,9 +920,10 @@ export function openCartModal() {
           const note = noteInput?.value || '';
           const deliveryDate = selectedSched === 'Custom' && dateInput?.value ? dateInput.value : selectedSched;
           const curState = store.getState();
-          const order = store.submitOrder(note, deliveryDate);
-          document.getElementById('product-fullpage-view')?.remove();
+          if (typeof activeFullPageClose === 'function') activeFullPageClose();
+          else document.getElementById('product-fullpage-view')?.remove();
           closeModal();
+          const order = store.submitOrder(note, deliveryDate);
           if (order) {
             const partyName = curState.user?.designation && curState.user.designation !== 'Registered Pharmacy Partner'
               ? `${curState.user.name} (${curState.user.designation})`

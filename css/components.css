@@ -533,38 +533,17 @@
   position: fixed;
   inset: 0;
   z-index: 160;
-  background: rgba(2, 6, 23, 0.96);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: #FFFFFF;
+  background: #FFFFFF;
   display: flex;
   flex-direction: column;
   animation: fadeIn 0.16s ease forwards;
 }
 
-.hd-image-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: calc(10px + var(--safe-top)) 14px 10px;
-  background: rgba(15, 23, 42, 0.85);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.hd-zoom-btn {
-  height: 34px;
-  min-width: 34px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  color: #FFFFFF;
-  font-size: 13px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.hd-close-float {
+  position: absolute;
+  top: calc(14px + var(--safe-top));
+  right: 14px;
+  z-index: 5;
 }
 
 .hd-image-stage {
@@ -573,27 +552,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px;
-  touch-action: none;
+  padding: 20px;
   position: relative;
 }
 
 .hd-image-stage img {
-  width: min(94vw, 960px);
-  height: min(78dvh, 840px);
+  width: min(96vw, 1080px);
+  height: min(90dvh, 920px);
   object-fit: contain;
   image-rendering: high-quality;
-  transition: transform 0.16s ease-out;
-  transform-origin: center center;
   user-select: none;
   -webkit-user-drag: none;
-}
-
-.hd-image-caption {
-  padding: 10px 16px calc(12px + var(--safe-bottom));
-  background: rgba(15, 23, 42, 0.85);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  text-align: center;
 }
 
 @media (min-width: 768px) {

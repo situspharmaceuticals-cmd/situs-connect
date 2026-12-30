@@ -10,9 +10,10 @@ import { renderVisualsScreen } from './screens/visuals.js';
 import { renderAboutScreen } from './screens/about.js';
 import { renderCustomizerScreen } from './screens/customizer.js';
 import { showToast } from './components/toast.js';
+import { pushRouteHistory, setRoutePopHandler } from './components/modals.js';
 import { startAutoSync, syncFromCloud } from './supabase-sync.js';
 
-const APP_VERSION = 'v126';
+const APP_VERSION = 'v127';
 
 function updateInteractiveBg(pattern) {
   let canvas = document.getElementById('interactive-bg-canvas');
@@ -354,7 +355,48 @@ function renderApp() {
   }
 }
 
-store.subscribe(() => renderApp());
+let lastHistLoggedIn = store.getState().isLoggedIn;
+let lastHistTab = store.getState().activeTab;
+let lastHistSub = store.getState().activeSubScreen;
+let restoringRoute = false;
+
+if (!history.state?.situsRoute) {
+  history.replaceState({ situsRoute: true, tab: lastHistTab, subScreen: lastHistSub }, '');
+}
+
+setRoutePopHandler((routeState) => {
+  restoringRoute = true;
+  lastHistTab = routeState.tab || 'home';
+  lastHistSub = routeState.subScreen ?? null;
+  try {
+    store.setState({
+      activeTab: lastHistTab,
+      activeSubScreen: lastHistSub
+    });
+  } finally {
+    restoringRoute = false;
+  }
+});
+
+store.subscribe((nextState) => {
+  if (!restoringRoute && nextState.isLoggedIn) {
+    if (!lastHistLoggedIn) {
+      lastHistLoggedIn = true;
+      lastHistTab = nextState.activeTab;
+      lastHistSub = nextState.activeSubScreen;
+      history.replaceState({ situsRoute: true, tab: lastHistTab, subScreen: lastHistSub }, '');
+    } else if (nextState.activeTab !== lastHistTab || nextState.activeSubScreen !== lastHistSub) {
+      lastHistTab = nextState.activeTab;
+      lastHistSub = nextState.activeSubScreen;
+      pushRouteHistory(lastHistTab, lastHistSub);
+    }
+  } else {
+    lastHistLoggedIn = nextState.isLoggedIn;
+    lastHistTab = nextState.activeTab;
+    lastHistSub = nextState.activeSubScreen;
+  }
+  renderApp();
+});
 renderApp();
 
 // Live cloud sync for orders & customers (when Supabase is configured in config/site-config.js)
