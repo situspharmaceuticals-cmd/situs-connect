@@ -345,7 +345,7 @@ export function openQuantityModal(productId) {
 /* ================================================================
    2. FULL-PAGE PRODUCT VIEW & HD IMAGE VIEWER
 ================================================================ */
-export function openFullImageViewer({ src, title = '' }) {
+export function openFullImageViewer({ src, title = '', rotateLandscape = false }) {
   const fsRoot = document.getElementById('fullscreen-root');
   if (!fsRoot || !src) return;
 
@@ -369,9 +369,32 @@ export function openFullImageViewer({ src, title = '' }) {
 
   fsRoot.appendChild(overlay);
 
+  const syncHdRotation = () => {
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const vh = document.documentElement.clientHeight || window.innerHeight;
+    if (rotateLandscape && vw < vh) {
+      overlay.classList.add('hd-is-rotated');
+      overlay.style.setProperty('--pd-rot-w', `${vh}px`);
+      overlay.style.setProperty('--pd-rot-h', `${vw}px`);
+    } else {
+      overlay.classList.remove('hd-is-rotated');
+      overlay.style.removeProperty('--pd-rot-w');
+      overlay.style.removeProperty('--pd-rot-h');
+    }
+  };
+  syncHdRotation();
+  if (rotateLandscape) {
+    window.addEventListener('resize', syncHdRotation);
+    window.addEventListener('orientationchange', syncHdRotation);
+  }
+
   const stageEl = document.getElementById('hd-image-stage');
   const closeViewerDom = () => {
     window.removeEventListener('keydown', onKeyDown, true);
+    if (rotateLandscape) {
+      window.removeEventListener('resize', syncHdRotation);
+      window.removeEventListener('orientationchange', syncHdRotation);
+    }
     if (activeImageViewerDomClose === closeViewerDom) activeImageViewerDomClose = null;
     overlay.remove();
   };
@@ -501,106 +524,282 @@ export function openProductDetailModal(productId) {
   const footerPriceVal = isCustomer
     ? (custType === 'net_rate' ? `${cur}${netPrice}` : `${cur}${ptrPrice}`)
     : `${cur}${ptrPrice}`;
+  const isPresentationMode = isCustomer && custType === 'presentation';
+  let landscapePref = true;
 
-  fsRoot.innerHTML = `
-    <div id="product-fullpage-view" class="product-fullpage-overlay" role="dialog" aria-modal="true" aria-label="${esc(prod.brandName)}">
-      <div class="pd-fullpage-scroll">
-        <div class="pd-hero-stage">
-          <div class="pd-floating-topbar">
-            <button type="button" id="pd-back-btn" class="pd-circle-btn" aria-label="Back to Products">
-              ${icon('back', 19)}
-            </button>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <button type="button" id="detail-save-btn" class="pd-circle-btn ${isSaved ? 'saved' : ''}" aria-label="Save favorite">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+  if (isPresentationMode) {
+    const heartIconHtml = `<svg width="18" height="18" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+    const specList = prod.specialities || [];
+    const highlightsList = prod.highlights || [];
+
+    fsRoot.innerHTML = `
+      <div id="product-fullpage-view" class="product-fullpage-overlay pd-presentation-host pd-landscape-mode" role="dialog" aria-modal="true" aria-label="${esc(prod.brandName)}">
+        <div class="pd-ls-stage">
+          <div class="pd-ls-visual-pane">
+            <div class="pd-ls-visual-top">
+              <button type="button" id="pd-back-btn" class="pd-circle-btn" aria-label="Back to Products">
+                ${icon('back', 19)}
               </button>
-              <button type="button" id="pd-cart-btn" class="pd-circle-btn" aria-label="Open Cart">
-                ${icon('cart', 18)}
-                ${cartCount > 0 ? `<span class="pd-circle-badge" id="pd-cart-badge">${cartCount}</span>` : ''}
-              </button>
-              <button type="button" id="pd-share-btn" class="pd-circle-btn" aria-label="Share product">
-                ${icon('share', 18)}
-              </button>
+              <div class="pd-ls-visual-actions-portrait">
+                <button type="button" id="pd-orient-btn-portrait" class="pd-ls-orient-pill" aria-label="Switch to Landscape" title="Switch to Landscape">
+                  ${icon('rotate', 14)} <span>Landscape</span>
+                </button>
+                <button type="button" class="pd-circle-btn pd-save-trigger ${isSaved ? 'saved' : ''}" aria-label="Save favorite">
+                  ${heartIconHtml}
+                </button>
+                <button type="button" class="pd-circle-btn pd-cart-trigger" aria-label="Open Cart">
+                  ${icon('cart', 18)}
+                  ${cartCount > 0 ? `<span class="pd-circle-badge pd-cart-badge-el">${cartCount}</span>` : ''}
+                </button>
+                <button type="button" class="pd-circle-btn pd-share-trigger" aria-label="Share product">
+                  ${icon('share', 18)}
+                </button>
+              </div>
+            </div>
+
+            <div class="pd-ls-img-wrap" id="pd-open-hd-img" role="button" tabindex="0" aria-label="Open full image">
+              <img src="${imgSrc}" alt="${esc(prod.brandName)}" />
+            </div>
+
+            <div class="pd-ls-brand-foot">
+              <span>${esc(config.brand.appName)}</span>
+              ${statusPillHtml}
             </div>
           </div>
 
-          <div class="pd-hero-img-wrap" id="pd-open-hd-img" role="button" tabindex="0" aria-label="Open full HD image">
-            <img src="${imgSrc}" alt="${esc(prod.brandName)}" />
+          <div class="pd-ls-detail-pane">
+            <div class="pd-ls-detail-top">
+              <button type="button" id="pd-orient-btn" class="pd-ls-orient-pill" aria-label="Switch Orientation" title="Toggle Portrait / Landscape">
+                ${icon('rotate', 14)} <span id="pd-orient-label">Portrait</span>
+              </button>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" id="detail-save-btn" class="pd-circle-btn pd-save-trigger ${isSaved ? 'saved' : ''}" aria-label="Save favorite">
+                  ${heartIconHtml}
+                </button>
+                <button type="button" id="pd-cart-btn" class="pd-circle-btn pd-cart-trigger" aria-label="Open Cart">
+                  ${icon('cart', 18)}
+                  ${cartCount > 0 ? `<span class="pd-circle-badge pd-cart-badge-el">${cartCount}</span>` : ''}
+                </button>
+                <button type="button" id="pd-share-btn" class="pd-circle-btn pd-share-trigger" aria-label="Share product">
+                  ${icon('share', 18)}
+                </button>
+              </div>
+            </div>
+
+            <div class="pd-ls-scroll">
+              <div>
+                <h1 class="pd-ls-title">${esc(prod.brandName)}</h1>
+                ${specList.length > 0 ? `
+                  <div class="chip-list" style="margin-top:6px;">
+                    ${specList.map((s) => `<span class="chip" style="padding:3px 9px;font-size:11px;">${esc(s)}</span>`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="pd-ls-comp-box">
+                <div style="font-size:10px;font-weight:800;letter-spacing:0.08em;color:var(--brand-primary);text-transform:uppercase;margin-bottom:2px;">COMPOSITION</div>
+                <div style="font-size:14px;font-weight:600;color:var(--text-primary);line-height:1.45;">${esc(prod.composition)}</div>
+              </div>
+
+              <div class="pd-ls-metrics">
+                <div class="pd-ls-metric-tile">
+                  <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Packing</div>
+                  <div style="font-size:13px;font-weight:700;color:var(--text-primary);margin-top:2px;">${esc(prod.packing)}</div>
+                </div>
+                <div class="pd-ls-metric-tile">
+                  <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Form</div>
+                  <div style="font-size:13px;font-weight:700;color:var(--text-primary);margin-top:2px;">${esc(prod.form)}</div>
+                </div>
+                <div class="pd-ls-metric-tile">
+                  <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">MRP</div>
+                  <div style="font-size:14px;font-weight:800;color:var(--text-primary);margin-top:1px;">${cur}${prod.mrp}</div>
+                </div>
+                <div class="pd-ls-metric-tile" style="background:#EFF6FF;border-color:#BFDBFE;">
+                  <div style="font-size:10px;font-weight:700;color:var(--brand-primary);text-transform:uppercase;">PTR</div>
+                  <div style="font-size:14px;font-weight:800;color:var(--brand-primary);margin-top:1px;">${cur}${ptrPrice}</div>
+                </div>
+              </div>
+
+              ${prod.indications ? `
+                <div style="background:#F8FAFC;border:1px solid var(--border-subtle);border-radius:10px;padding:9px 12px;">
+                  <div style="font-size:10px;font-weight:800;letter-spacing:0.07em;color:var(--brand-primary);text-transform:uppercase;margin-bottom:2px;">CLINICAL INDICATIONS</div>
+                  <div style="font-size:12.5px;color:var(--text-primary);line-height:1.45;">${esc(prod.indications)}</div>
+                </div>
+              ` : ''}
+
+              ${highlightsList.length > 0 ? `
+                <div style="background:#F8FAFC;border:1px solid var(--border-subtle);border-radius:10px;padding:9px 12px;">
+                  <div style="font-size:10px;font-weight:800;letter-spacing:0.07em;color:var(--brand-primary);text-transform:uppercase;margin-bottom:4px;">KEY HIGHLIGHTS</div>
+                  <ul style="margin:0;padding-left:16px;font-size:12.5px;color:var(--text-secondary);display:flex;flex-direction:column;gap:3px;">
+                    ${highlightsList.map((h) => `<li>${esc(h)}</li>`).join('')}
+                  </ul>
+                </div>
+              ` : ''}
+            </div>
+
+            <footer class="pd-ls-footer">
+              <div style="min-width:0;">
+                <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">PTR</div>
+                <div style="font-size:18px;font-weight:800;color:var(--brand-primary);line-height:1.15;">${esc(footerPriceVal)}</div>
+              </div>
+              ${prod.outOfStock
+                ? `<button type="button" class="btn btn-secondary" disabled style="flex:1;max-width:260px;opacity:0.6;cursor:not-allowed;">Out of Stock</button>`
+                : `<button type="button" class="btn btn-primary" id="detail-add-btn" style="flex:1;max-width:260px;">+ Add to Cart</button>`}
+            </footer>
           </div>
-        </div>
-
-        <div class="pd-details-body">
-          <div style="margin-bottom:10px;">${statusPillHtml}</div>
-          <h1 style="margin:0 0 20px;font-size:24px;font-weight:800;line-height:1.22;color:var(--text-primary);letter-spacing:-0.01em;">${esc(prod.brandName)}</h1>
-
-          <div class="pd-section-label">COMPOSITION</div>
-          <div class="pd-info-box" style="font-size:14.5px;font-style:italic;color:var(--text-secondary);line-height:1.55;">
-            ${esc(prod.composition)}
-          </div>
-
-          <div class="pd-section-label">PACKAGING DETAILS</div>
-          ${packagingGridHtml}
-
-          ${prod.indications ? `
-            <div class="pd-section-label">CLINICAL INDICATIONS</div>
-            <div class="pd-info-box" style="font-size:13.5px;color:var(--text-primary);line-height:1.5;">
-              ${esc(prod.indications)}
-            </div>
-          ` : ''}
-
-          ${(prod.highlights || []).length > 0 ? `
-            <div class="pd-section-label">KEY HIGHLIGHTS</div>
-            <div class="pd-info-box">
-              <ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--text-secondary);display:flex;flex-direction:column;gap:5px;">
-                ${prod.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}
-              </ul>
-            </div>
-          ` : ''}
-
-          ${(prod.specialities || []).length > 0 ? `
-            <div class="pd-section-label">SPECIALITY</div>
-            <div class="chip-list">
-              ${prod.specialities.map((s) => `<span class="chip" style="padding:5px 11px;font-size:11.5px;">${esc(s)}</span>`).join('')}
-            </div>
-          ` : ''}
         </div>
       </div>
+    `;
+  } else {
+    fsRoot.innerHTML = `
+      <div id="product-fullpage-view" class="product-fullpage-overlay" role="dialog" aria-modal="true" aria-label="${esc(prod.brandName)}">
+        <div class="pd-fullpage-scroll">
+          <div class="pd-hero-stage">
+            <div class="pd-floating-topbar">
+              <button type="button" id="pd-back-btn" class="pd-circle-btn" aria-label="Back to Products">
+                ${icon('back', 19)}
+              </button>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" id="detail-save-btn" class="pd-circle-btn ${isSaved ? 'saved' : ''}" aria-label="Save favorite">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+                <button type="button" id="pd-cart-btn" class="pd-circle-btn" aria-label="Open Cart">
+                  ${icon('cart', 18)}
+                  ${cartCount > 0 ? `<span class="pd-circle-badge" id="pd-cart-badge">${cartCount}</span>` : ''}
+                </button>
+                <button type="button" id="pd-share-btn" class="pd-circle-btn" aria-label="Share product">
+                  ${icon('share', 18)}
+                </button>
+              </div>
+            </div>
 
-      <footer class="pd-fullpage-footer">
-        <div class="pd-fullpage-footer-inner">
-          <div style="min-width:0;">
-            <div style="font-size:10.5px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">${esc(footerPriceLabel)}</div>
-            <div style="font-size:18px;font-weight:800;color:var(--brand-primary);line-height:1.15;">${esc(footerPriceVal)}</div>
+            <div class="pd-hero-img-wrap" id="pd-open-hd-img" role="button" tabindex="0" aria-label="Open full HD image">
+              <img src="${imgSrc}" alt="${esc(prod.brandName)}" />
+            </div>
           </div>
-          ${prod.outOfStock
-            ? `<button type="button" class="btn btn-secondary" disabled style="flex:1;opacity:0.6;cursor:not-allowed;">Out of Stock</button>`
-            : `<button type="button" class="btn btn-primary" id="detail-add-btn" style="flex:1;">+ Add to Cart</button>`}
+
+          <div class="pd-details-body">
+            <div style="margin-bottom:10px;">${statusPillHtml}</div>
+            <h1 style="margin:0 0 20px;font-size:24px;font-weight:800;line-height:1.22;color:var(--text-primary);letter-spacing:-0.01em;">${esc(prod.brandName)}</h1>
+
+            <div class="pd-section-label">COMPOSITION</div>
+            <div class="pd-info-box" style="font-size:14.5px;font-style:italic;color:var(--text-secondary);line-height:1.55;">
+              ${esc(prod.composition)}
+            </div>
+
+            <div class="pd-section-label">PACKAGING DETAILS</div>
+            ${packagingGridHtml}
+
+            ${prod.indications ? `
+              <div class="pd-section-label">CLINICAL INDICATIONS</div>
+              <div class="pd-info-box" style="font-size:13.5px;color:var(--text-primary);line-height:1.5;">
+                ${esc(prod.indications)}
+              </div>
+            ` : ''}
+
+            ${(prod.highlights || []).length > 0 ? `
+              <div class="pd-section-label">KEY HIGHLIGHTS</div>
+              <div class="pd-info-box">
+                <ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--text-secondary);display:flex;flex-direction:column;gap:5px;">
+                  ${prod.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}
+                </ul>
+              </div>
+            ` : ''}
+
+            ${(prod.specialities || []).length > 0 ? `
+              <div class="pd-section-label">SPECIALITY</div>
+              <div class="chip-list">
+                ${prod.specialities.map((s) => `<span class="chip" style="padding:5px 11px;font-size:11.5px;">${esc(s)}</span>`).join('')}
+              </div>
+            ` : ''}
+          </div>
         </div>
-      </footer>
-    </div>
-  `;
+
+        <footer class="pd-fullpage-footer">
+          <div class="pd-fullpage-footer-inner">
+            <div style="min-width:0;">
+              <div style="font-size:10.5px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">${esc(footerPriceLabel)}</div>
+              <div style="font-size:18px;font-weight:800;color:var(--brand-primary);line-height:1.15;">${esc(footerPriceVal)}</div>
+            </div>
+            ${prod.outOfStock
+              ? `<button type="button" class="btn btn-secondary" disabled style="flex:1;opacity:0.6;cursor:not-allowed;">Out of Stock</button>`
+              : `<button type="button" class="btn btn-primary" id="detail-add-btn" style="flex:1;">+ Add to Cart</button>`}
+          </div>
+        </footer>
+      </div>
+    `;
+  }
+
+  const pageOverlay = document.getElementById('product-fullpage-view');
+  const syncLandscapePresentation = () => {
+    if (!isPresentationMode || !pageOverlay) return;
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const vh = document.documentElement.clientHeight || window.innerHeight;
+    const isNaturalLandscape = vw >= vh;
+    const orientBtn = document.getElementById('pd-orient-btn');
+    const orientBtnPortrait = document.getElementById('pd-orient-btn-portrait');
+
+    if (landscapePref) {
+      pageOverlay.classList.add('pd-landscape-mode');
+      if (!isNaturalLandscape) {
+        pageOverlay.classList.add('pd-is-rotated');
+        pageOverlay.style.setProperty('--pd-rot-w', `${vh}px`);
+        pageOverlay.style.setProperty('--pd-rot-h', `${vw}px`);
+      } else {
+        pageOverlay.classList.remove('pd-is-rotated');
+        pageOverlay.style.removeProperty('--pd-rot-w');
+        pageOverlay.style.removeProperty('--pd-rot-h');
+      }
+      if (orientBtn) orientBtn.style.display = isNaturalLandscape ? 'none' : 'inline-flex';
+      if (orientBtnPortrait) orientBtnPortrait.style.display = 'none';
+    } else {
+      pageOverlay.classList.remove('pd-landscape-mode', 'pd-is-rotated');
+      pageOverlay.style.removeProperty('--pd-rot-w');
+      pageOverlay.style.removeProperty('--pd-rot-h');
+      if (orientBtn) orientBtn.style.display = 'none';
+      if (orientBtnPortrait) orientBtnPortrait.style.display = isNaturalLandscape ? 'none' : 'inline-flex';
+    }
+  };
+
+  if (isPresentationMode) {
+    syncLandscapePresentation();
+    window.addEventListener('resize', syncLandscapePresentation);
+    window.addEventListener('orientationchange', syncLandscapePresentation);
+    try {
+      if (window.screen?.orientation?.lock) {
+        window.screen.orientation.lock('landscape').catch(() => {});
+      }
+    } catch {}
+  }
 
   const unsubCart = store.subscribe((nextState) => {
-    const cartBtn = document.getElementById('pd-cart-btn');
-    if (!cartBtn) return;
     const count = nextState.cart?.length || 0;
-    let badge = document.getElementById('pd-cart-badge');
-    if (count > 0) {
-      if (!badge) {
-        badge = document.createElement('span');
-        badge.id = 'pd-cart-badge';
-        badge.className = 'pd-circle-badge';
-        cartBtn.appendChild(badge);
+    const cartTriggers = pageOverlay ? pageOverlay.querySelectorAll('#pd-cart-btn, .pd-cart-trigger') : [];
+    cartTriggers.forEach((cartBtn) => {
+      let badge = cartBtn.querySelector('.pd-circle-badge');
+      if (count > 0) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'pd-circle-badge';
+          cartBtn.appendChild(badge);
+        }
+        badge.textContent = String(count);
+      } else if (badge) {
+        badge.remove();
       }
-      badge.textContent = String(count);
-    } else if (badge) {
-      badge.remove();
-    }
+    });
   });
 
   const closeFullPageDom = () => {
     unsubCart();
     window.removeEventListener('keydown', onPageKeyDown);
+    if (isPresentationMode) {
+      window.removeEventListener('resize', syncLandscapePresentation);
+      window.removeEventListener('orientationchange', syncLandscapePresentation);
+      try {
+        if (window.screen?.orientation?.unlock) window.screen.orientation.unlock();
+      } catch {}
+    }
     if (typeof activeImageViewerDomClose === 'function') activeImageViewerDomClose();
     if (activeFullPageClose === closeFullPage) activeFullPageClose = null;
     fsRoot.innerHTML = '';
@@ -625,18 +824,28 @@ export function openProductDetailModal(productId) {
 
   document.getElementById('pd-back-btn')?.addEventListener('click', closeFullPage);
 
-  document.getElementById('pd-cart-btn')?.addEventListener('click', openCartModal);
+  const toggleOrientationPref = () => {
+    landscapePref = !landscapePref;
+    syncLandscapePresentation();
+  };
+  document.getElementById('pd-orient-btn')?.addEventListener('click', toggleOrientationPref);
+  document.getElementById('pd-orient-btn-portrait')?.addEventListener('click', toggleOrientationPref);
 
-  document.getElementById('pd-share-btn')?.addEventListener('click', () => {
-    shareProductWithImage({ prod, imgSrc, config, isCustomer, custType, cur, ptrPrice, netPrice, schemeLabel });
+  pageOverlay?.querySelectorAll('#pd-cart-btn, .pd-cart-trigger').forEach((btn) => {
+    btn.addEventListener('click', openCartModal);
+  });
+
+  pageOverlay?.querySelectorAll('#pd-share-btn, .pd-share-trigger').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      shareProductWithImage({ prod, imgSrc, config, isCustomer, custType, cur, ptrPrice, netPrice, schemeLabel });
+    });
   });
 
   const openHd = () => {
     openFullImageViewer({
       src: imgSrc,
       title: prod.brandName,
-      subtitle: `${prod.packing || ''} • ${prod.form || ''}${prod.division ? ` • ${prod.division}` : ''}`,
-      caption: prod.composition
+      rotateLandscape: Boolean(isPresentationMode && landscapePref)
     });
   };
 
@@ -649,13 +858,16 @@ export function openProductDetailModal(productId) {
     }
   });
 
-  document.getElementById('detail-save-btn')?.addEventListener('click', (e) => {
-    const nowSaved = store.toggleSavedProduct(prod.id);
-    const btn = e.currentTarget;
-    btn.classList.toggle('saved', nowSaved);
-    const svg = btn.querySelector('svg');
-    if (svg) svg.setAttribute('fill', nowSaved ? 'currentColor' : 'none');
-    showToast(nowSaved ? 'Saved to favorites' : 'Removed from saved items', 'info');
+  pageOverlay?.querySelectorAll('#detail-save-btn, .pd-save-trigger').forEach((saveBtn) => {
+    saveBtn.addEventListener('click', () => {
+      const nowSaved = store.toggleSavedProduct(prod.id);
+      pageOverlay?.querySelectorAll('#detail-save-btn, .pd-save-trigger').forEach((b) => {
+        b.classList.toggle('saved', nowSaved);
+        const svg = b.querySelector('svg');
+        if (svg) svg.setAttribute('fill', nowSaved ? 'currentColor' : 'none');
+      });
+      showToast(nowSaved ? 'Saved to favorites' : 'Removed from saved items', 'info');
+    });
   });
 
   document.getElementById('detail-add-btn')?.addEventListener('click', () => {
