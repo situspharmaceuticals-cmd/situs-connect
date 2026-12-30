@@ -13,34 +13,13 @@ function esc(str = '') {
     .replace(/'/g, '&#39;');
 }
 
-function readFileAsDataUrl(file, max = 300, quality = 0.74) {
+function readFileAsDataUrl(file) {
   return new Promise((resolve) => {
     if (!file) return resolve('');
-    if (!String(file.type || '').startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => resolve('');
-      reader.readAsDataURL(file);
-      return;
-    }
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      let w = img.width;
-      let h = img.height;
-      if (w > max || h > max) {
-        if (w > h) { h = Math.round((h * max) / w); w = max; }
-        else { w = Math.round((w * max) / h); h = max; }
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL('image/webp', quality));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); resolve(''); };
-    img.src = url;
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(file);
   });
 }
 
@@ -48,22 +27,41 @@ let activeCustTab = 'catalog';
 let activeCatalogSubTab = 'list';
 let activeCustomersSubTab = 'users';
 let activeCustomerTypeFilter = 'all';
+let catalogSearchQuery = '';
+let catalogListScrollTop = 0;
+let catalogWindowScrollY = 0;
+
+function restoreCatalogScrollPosition() {
+  const listEl = document.getElementById('cust-prod-list');
+  if (listEl) {
+    listEl.scrollTop = catalogListScrollTop;
+  }
+  if (catalogWindowScrollY > 0) {
+    window.scrollTo(0, catalogWindowScrollY);
+  }
+}
 
 export function renderCustomizerScreen(container, initialTab = null) {
   if (initialTab) activeCustTab = initialTab;
   const state = store.getState();
   const config = store.getConfig();
 
-  const titles = {
-    customers: 'Customers',
-    brand: 'Brand & Theme',
-    home: 'Banners',
-    catalog: 'Manage Catalog',
-    products: 'Manage Catalog',
-    specialities: 'Specialities',
-    about: 'About & Payment',
-    export: 'GitHub & Hostinger'
-  };
+  const hadSamePanel = Boolean(document.getElementById('cust-panel-host'));
+  const modalIsOpen = Boolean(document.getElementById('modal-root')?.classList.contains('open'));
+  const prevListEl = document.getElementById('cust-prod-list');
+  if (prevListEl && !modalIsOpen) {
+    catalogListScrollTop = prevListEl.scrollTop;
+  }
+  if (!hadSamePanel) {
+    catalogWindowScrollY = 0;
+  } else if (!modalIsOpen) {
+    catalogWindowScrollY = window.scrollY;
+  }
+
+  const activeEl = document.activeElement;
+  const searchWasFocused = activeEl?.id === 'cust-prod-search';
+  const searchSelStart = searchWasFocused ? activeEl.selectionStart : null;
+  const searchSelEnd = searchWasFocused ? activeEl.selectionEnd : null;
 
   container.innerHTML = `<div id="cust-panel-host"></div>`;
 
@@ -75,6 +73,21 @@ export function renderCustomizerScreen(container, initialTab = null) {
   else if (activeCustTab === 'specialities') renderSpecialitiesPanel(panel, state, config);
   else if (activeCustTab === 'about') renderAboutPayPanel(panel, config);
   else renderCatalogPanel(panel, state, config);
+
+  if (hadSamePanel) {
+    restoreCatalogScrollPosition();
+    requestAnimationFrame(restoreCatalogScrollPosition);
+  }
+
+  if (searchWasFocused) {
+    const nextSearch = document.getElementById('cust-prod-search');
+    if (nextSearch) {
+      nextSearch.focus({ preventScroll: true });
+      if (searchSelStart !== null && searchSelEnd !== null) {
+        try { nextSearch.setSelectionRange(searchSelStart, searchSelEnd); } catch {}
+      }
+    }
+  }
 }
 
 /* ================================================================
@@ -517,7 +530,7 @@ function renderHomeNavPanel(panel, config) {
         footer: `<button type="button" id="eb-save" class="btn btn-primary btn-full">Save Banner Changes</button>`,
         onMount: () => {
           document.getElementById('eb-img')?.addEventListener('change', async (e) => {
-            imgUrl = await readFileAsDataUrl(e.target.files?.[0], 720, 0.8);
+            imgUrl = await readFileAsDataUrl(e.target.files?.[0]);
           });
           document.getElementById('eb-clear-img')?.addEventListener('click', () => {
             imgUrl = '';
@@ -573,7 +586,7 @@ function renderHomeNavPanel(panel, config) {
       onMount: () => {
         let imgUrl = '';
         document.getElementById('nb-img')?.addEventListener('change', async (e) => {
-          imgUrl = await readFileAsDataUrl(e.target.files?.[0], 720, 0.8);
+          imgUrl = await readFileAsDataUrl(e.target.files?.[0]);
         });
         document.getElementById('nb-save')?.addEventListener('click', () => {
           const title = document.getElementById('nb-title').value.trim();
@@ -605,7 +618,63 @@ function renderHomeNavPanel(panel, config) {
 /* ================================================================
    3. PRODUCTS & LISTS PANEL
 ================================================================ */
+function filterCatalogEntries(products, query) {
+  const indexed = (products || []).map((p, idx) => ({ prod: p, slNo: idx + 1 }));
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return indexed;
+  const numQ = q.startsWith('#') ? q.slice(1).trim() : q;
+  const isDigits = /^\d+$/.test(numQ);
+  return indexed.filter(({ prod: p, slNo }) => {
+    if (isDigits && String(slNo) === numQ) return true;
+    const haystack = [
+      slNo,
+      p.brandName,
+      p.composition,
+      p.form,
+      p.division,
+      p.packing,
+      ...(p.specialities || [])
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(q);
+  });
+}
+
+function buildCatalogListRowsHtml(entries, config) {
+  if (entries.length === 0) {
+    return `
+      <div style="padding:20px 12px;text-align:center;color:var(--text-muted);font-size:13px;">
+        No matching products found.
+      </div>
+    `;
+  }
+  const currency = esc(config.brand.currency || '₹');
+  return entries
+    .map(({ prod: p, slNo }) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border-subtle);border-radius:8px;">
+        <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
+          <span style="min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#F1F5F9;color:#111827;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${slNo}</span>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:13px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.brandName)}</div>
+            <div style="font-size:11px;color:var(--text-muted);">${esc(p.form)}${p.division ? ` • ${esc(p.division)}` : ''} • MRP ${currency}${p.mrp} • Net ${currency}${p.netRate ?? 0}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button type="button" class="btn btn-sm btn-secondary cust-edit-prod" data-id="${esc(p.id)}" style="font-size:12px;padding:4px 10px;">Edit</button>
+          <button type="button" class="btn btn-sm btn-danger cust-del-prod" data-id="${esc(p.id)}">${icon('trash', 13)}</button>
+        </div>
+      </div>
+    `)
+    .join('');
+}
+
 function renderCatalogPanel(panel, state, config) {
+  const prevListEl = document.getElementById('cust-prod-list');
+  if (prevListEl) {
+    catalogListScrollTop = prevListEl.scrollTop;
+  }
+
   const specs = config.specialities || [];
   const products = state.products || [];
 
@@ -627,28 +696,41 @@ function renderCatalogPanel(panel, state, config) {
 
   let bodyHtml = '';
   if (activeCatalogSubTab === 'list') {
+    const filteredEntries = filterCatalogEntries(products, catalogSearchQuery);
+    const hasQuery = Boolean(catalogSearchQuery.trim());
+    const countLabel = hasQuery
+      ? `Products (${filteredEntries.length} / ${products.length})`
+      : `Products (${products.length})`;
+
     bodyHtml = `
-      <div class="card service-panel" style="margin-bottom:14px;">
+      <div class="card service-panel" style="margin-bottom:0;">
         <div class="section-header">
-          <h3 class="section-title" style="font-size:14px;">Products (${products.length})</h3>
+          <h3 class="section-title" id="cust-prod-count" style="font-size:14px;">${countLabel}</h3>
           <div style="display:flex;gap:6px;align-items:center;">
-            ${products.length > 0 ? `<button type="button" id="cust-del-all-prod-btn" class="btn btn-sm btn-danger" style="font-size:11.5px;padding:4px 10px;">Delete All</button>` : `<button type="button" id="cust-load-default-btn" class="btn btn-sm btn-secondary" style="font-size:11.5px;padding:4px 10px;">Load Catalog</button>`}
+            ${products.length === 0 ? `<button type="button" id="cust-load-default-btn" class="btn btn-sm btn-secondary" style="font-size:11.5px;padding:4px 10px;">Load Catalog</button>` : ''}
             <button type="button" id="cust-add-prod-btn" class="btn btn-sm btn-primary" style="min-width:32px;font-weight:700;font-size:15px;padding:3px 10px;">+</button>
           </div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:6px;max-height:480px;overflow-y:auto;">
-          ${products.map((p) => `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border-subtle);border-radius:8px;">
-              <div style="min-width:0;">
-                <div style="font-size:13px;font-weight:600;color:var(--text-primary);">${esc(p.brandName)}</div>
-                <div style="font-size:11px;color:var(--text-muted);">${esc(p.form)} • ${esc(p.packing)} • MRP ${esc(config.brand.currency)}${p.mrp}</div>
-              </div>
-              <div style="display:flex;gap:6px;flex-shrink:0;">
-                <button type="button" class="btn btn-sm btn-secondary cust-edit-prod" data-id="${esc(p.id)}" style="font-size:12px;padding:4px 10px;">Edit</button>
-                <button type="button" class="btn btn-sm btn-danger cust-del-prod" data-id="${esc(p.id)}">${icon('trash', 13)}</button>
-              </div>
-            </div>
-          `).join('')}
+        <div style="position:relative;display:flex;align-items:center;margin-bottom:10px;">
+          <span style="position:absolute;left:11px;color:var(--text-muted);display:inline-flex;pointer-events:none;">${icon('search', 15)}</span>
+          <input
+            type="search"
+            id="cust-prod-search"
+            class="form-control"
+            value="${esc(catalogSearchQuery)}"
+            placeholder="Search by Sl. No., brand, composition, division, form..."
+            autocomplete="off"
+            style="padding:8px 34px 8px 34px;font-size:13px;"
+          />
+          <button
+            type="button"
+            id="cust-prod-search-clear"
+            aria-label="Clear search"
+            style="position:absolute;right:8px;width:24px;height:24px;border-radius:50%;border:none;background:var(--bg-muted,#F1F5F9);color:var(--text-secondary);font-size:14px;font-weight:700;display:${hasQuery ? 'inline-flex' : 'none'};align-items:center;justify-content:center;cursor:pointer;"
+          >×</button>
+        </div>
+        <div id="cust-prod-list" style="display:flex;flex-direction:column;gap:6px;">
+          ${buildCatalogListRowsHtml(filteredEntries, config)}
         </div>
       </div>
     `;
@@ -713,7 +795,7 @@ function renderCatalogPanel(panel, state, config) {
           </label>
         </div>
         <p style="margin:8px 0 0;font-size:11px;color:var(--text-muted);line-height:1.4;">
-          Tip: Name image files after the brand (e.g. <code>SITUCIP-500.jpg</code>). Images are auto-compressed so the site stays fast.
+          Tip: Name image files after the brand (e.g. <code>SITUCIP-500.jpg</code>). Original size and quality are preserved.
         </p>
       </div>
     `;
@@ -730,9 +812,33 @@ function renderCatalogPanel(panel, state, config) {
 
   document.getElementById('bulk-csv-template')?.addEventListener('click', () => {
     const header = 'brandName,composition,packing,form,division,speciality,mrp,ptr,gst,scheme,netRate,indications,outOfStock';
-    const sample = '"SITUCIP-500","Ciprofloxacin 500mg","10x10","Tablet","Situs Main","General Medicine",120,91.43,5,"10+10",50.29,"Bacterial infections",false';
-    triggerBlobDownload(new Blob([`${header}\n${sample}\n`], { type: 'text/csv;charset=utf-8;' }), 'situs-products-template.csv');
-    showToast('CSV template downloaded!', 'success');
+    const csvStr = (v) => `"${String(v ?? '').replace(/\r?\n/g, ' ').replace(/"/g, '""')}"`;
+    const curProducts = store.getState().products || [];
+    const rows = curProducts.length > 0
+      ? curProducts.map((p) => [
+          csvStr(p.brandName || ''),
+          csvStr(p.composition || ''),
+          csvStr(p.packing || ''),
+          csvStr(p.form || ''),
+          csvStr(p.division || ''),
+          csvStr(Array.isArray(p.specialities) ? p.specialities.filter(Boolean).join(' | ') : (p.speciality || '')),
+          Number(p.mrp ?? 0),
+          Number(p.ptr ?? 0),
+          Number(p.gst ?? 5),
+          csvStr(p.scheme || '10+10'),
+          Number(p.netRate ?? 0),
+          csvStr(p.indications || ''),
+          Boolean(p.outOfStock)
+        ].join(','))
+      : ['"SITUCIP-500","Ciprofloxacin 500mg","10x10","Tablet","Situs Main","General Medicine",120,91.43,5,"10+10",50.29,"Bacterial infections",false'];
+    const csvContent = `\uFEFF${header}\n${rows.join('\n')}\n`;
+    triggerBlobDownload(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }), 'situs-products-template.csv');
+    showToast(
+      curProducts.length > 0
+        ? `Exported ${curProducts.length} products to CSV template!`
+        : 'CSV template downloaded!',
+      'success'
+    );
   });
 
   document.getElementById('bulk-csv-file')?.addEventListener('change', (e) => {
@@ -740,7 +846,7 @@ function renderCatalogPanel(panel, state, config) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      const text = String(reader.result || '').trim();
+      const text = String(reader.result || '').replace(/^\uFEFF/, '').trim();
       const lines = text.split(/\r?\n/).filter((l) => l.trim());
       if (lines.length < 2) {
         showToast('CSV file has no product rows', 'error');
@@ -781,11 +887,18 @@ function renderCatalogPanel(panel, state, config) {
         const composition = get('composition');
         if (!brandName || !composition) continue;
 
-        const mrp = Number(get('mrp')) || 100;
-        const gst = Number(get('gst')) || 5;
-        const ptr = Number(get('ptr')) || Math.round(((mrp * 0.8) / (1 + gst / 100)) * 100) / 100;
-        const netRate = Number(get('netRate')) || Math.round(ptr * 0.55 * 100) / 100;
-        const spec = get('speciality') || (config.specialities[0]?.name || 'General');
+        const mrpRaw = get('mrp');
+        const gstRaw = get('gst');
+        const ptrRaw = get('ptr');
+        const netRaw = get('netRate');
+        const mrp = mrpRaw !== '' && !Number.isNaN(Number(mrpRaw)) ? Number(mrpRaw) : 100;
+        const gst = gstRaw !== '' && !Number.isNaN(Number(gstRaw)) ? Number(gstRaw) : 5;
+        const ptr = ptrRaw !== '' && !Number.isNaN(Number(ptrRaw)) ? Number(ptrRaw) : Math.round(((mrp * 0.8) / (1 + gst / 100)) * 100) / 100;
+        const netRate = netRaw !== '' && !Number.isNaN(Number(netRaw)) ? Number(netRaw) : Math.round(ptr * 0.55 * 100) / 100;
+        const specsRaw = get('speciality') || get('specialities');
+        const specialities = specsRaw
+          ? specsRaw.split(/\s*[|;]\s*/).map((s) => s.trim()).filter(Boolean)
+          : [config.specialities[0]?.name || 'General'];
         const outOfStock = ['true', '1', 'yes'].includes(get('outOfStock').toLowerCase());
 
         const existingIdx = curProducts.findIndex((p) => p.brandName.toLowerCase() === brandName.toLowerCase());
@@ -797,7 +910,7 @@ function renderCatalogPanel(panel, state, config) {
           packing: get('packing') || '10*10',
           form: get('form') || 'Tablet',
           division: get('division') || (config.divisions[0] || ''),
-          specialities: [spec],
+          specialities,
           mrp,
           ptr,
           gst,
@@ -830,7 +943,7 @@ function renderCatalogPanel(panel, state, config) {
     if (!files.length) return;
     const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-    showToast(`Compressing ${files.length} image(s)...`, 'info');
+    showToast(`Uploading ${files.length} image(s)...`, 'info');
     const curProducts = [...store.getState().products];
     let matched = 0;
     let unmatched = 0;
@@ -840,7 +953,7 @@ function renderCatalogPanel(panel, state, config) {
       const key = norm(baseName);
       const idx = curProducts.findIndex((p) => norm(p.brandName) === key);
       if (idx >= 0) {
-        const dataUrl = await readFileAsDataUrl(file, 300, 0.74);
+        const dataUrl = await readFileAsDataUrl(file);
         if (dataUrl) {
           curProducts[idx] = { ...curProducts[idx], imageUrl: dataUrl };
           matched += 1;
@@ -888,30 +1001,93 @@ function renderCatalogPanel(panel, state, config) {
     showToast('Catalog loaded!', 'success');
   });
 
-  document.getElementById('cust-del-all-prod-btn')?.addEventListener('click', () => {
-    if (!confirm('Delete all products from the catalog?')) return;
-    store.setState({ products: [] });
-    showToast('All products deleted', 'info');
-  });
-
-  document.getElementById('cust-add-prod-btn')?.addEventListener('click', () => openProductEditorModal(null));
-  panel.querySelectorAll('.cust-edit-prod').forEach((b) => {
-    b.addEventListener('click', () => {
-      const prod = state.products.find((p) => p.id === b.dataset.id);
-      if (prod) openProductEditorModal(prod);
+  const prodListEl = document.getElementById('cust-prod-list');
+  const bindProductRowEvents = () => {
+    const listContainer = document.getElementById('cust-prod-list');
+    if (!listContainer) return;
+    listContainer.querySelectorAll('.cust-edit-prod').forEach((b) => {
+      b.addEventListener('click', () => {
+        catalogListScrollTop = listContainer.scrollTop;
+        catalogWindowScrollY = window.scrollY;
+        const prod = store.getState().products.find((p) => p.id === b.dataset.id);
+        if (prod) openProductEditorModal(prod);
+      });
     });
-  });
-  panel.querySelectorAll('.cust-del-prod').forEach((b) => {
-    btnDelHandler(b);
-  });
-
-  function btnDelHandler(b) {
-    b.addEventListener('click', () => {
-      const next = store.getState().products.filter((p) => p.id !== b.dataset.id);
-      store.setState({ products: next });
-      showToast('Product deleted', 'info');
+    listContainer.querySelectorAll('.cust-del-prod').forEach((b) => {
+      b.addEventListener('click', () => {
+        catalogListScrollTop = listContainer.scrollTop;
+        catalogWindowScrollY = window.scrollY;
+        const next = store.getState().products.filter((p) => p.id !== b.dataset.id);
+        store.setState({ products: next });
+        showToast('Product deleted', 'info');
+      });
     });
+  };
+
+  if (prodListEl) {
+    prodListEl.scrollTop = catalogListScrollTop;
+    requestAnimationFrame(() => {
+      prodListEl.scrollTop = catalogListScrollTop;
+    });
+    prodListEl.addEventListener(
+      'scroll',
+      () => {
+        if (!document.getElementById('modal-root')?.classList.contains('open')) {
+          catalogListScrollTop = prodListEl.scrollTop;
+        }
+      },
+      { passive: true }
+    );
+    bindProductRowEvents();
   }
+
+  const updateFilteredCatalogRows = () => {
+    const curState = store.getState();
+    const curConfig = store.getConfig();
+    const curProducts = curState.products || [];
+    const filteredEntries = filterCatalogEntries(curProducts, catalogSearchQuery);
+    const hasQuery = Boolean(catalogSearchQuery.trim());
+    const countEl = document.getElementById('cust-prod-count');
+    if (countEl) {
+      countEl.textContent = hasQuery
+        ? `Products (${filteredEntries.length} / ${curProducts.length})`
+        : `Products (${curProducts.length})`;
+    }
+    const clearBtn = document.getElementById('cust-prod-search-clear');
+    if (clearBtn) {
+      clearBtn.style.display = hasQuery ? 'inline-flex' : 'none';
+    }
+    const listContainer = document.getElementById('cust-prod-list');
+    if (listContainer) {
+      listContainer.innerHTML = buildCatalogListRowsHtml(filteredEntries, curConfig);
+      listContainer.scrollTop = catalogListScrollTop;
+      bindProductRowEvents();
+    }
+  };
+
+  const searchInput = document.getElementById('cust-prod-search');
+  searchInput?.addEventListener('input', (e) => {
+    catalogSearchQuery = e.target.value;
+    catalogListScrollTop = 0;
+    updateFilteredCatalogRows();
+  });
+
+  document.getElementById('cust-prod-search-clear')?.addEventListener('click', () => {
+    catalogSearchQuery = '';
+    catalogListScrollTop = 0;
+    if (searchInput) {
+      searchInput.value = '';
+      searchInput.focus();
+    }
+    updateFilteredCatalogRows();
+  });
+
+  document.getElementById('cust-add-prod-btn')?.addEventListener('click', () => {
+    const listContainer = document.getElementById('cust-prod-list');
+    if (listContainer) catalogListScrollTop = listContainer.scrollTop;
+    catalogWindowScrollY = window.scrollY;
+    openProductEditorModal(null);
+  });
 
   document.getElementById('save-lists-btn')?.addEventListener('click', () => {
     const divisions = document.getElementById('cust-divs').value.split(',').map((s) => s.trim()).filter(Boolean);
@@ -1000,6 +1176,14 @@ function openProductEditorModal(existingProd, defaultSpec = null) {
   };
 
   let uploadedImg = p.imageUrl || '';
+  const initialSpecs = Array.isArray(p.specialities) && p.specialities.length > 0
+    ? p.specialities.filter(Boolean)
+    : [defaultSpec || config.specialities[0]?.name || 'General'];
+  const specOptionNames = Array.from(new Set([
+    ...(config.specialities || []).map((s) => s.name),
+    ...initialSpecs
+  ])).filter(Boolean);
+  const initialSpecSet = new Set(initialSpecs);
 
   openModal({
     title: isEdit ? `Edit ${p.brandName}` : 'Add New Product',
@@ -1017,7 +1201,10 @@ function openProductEditorModal(existingProd, defaultSpec = null) {
         </div>
         <div class="form-group">
           <label class="form-label">Division</label>
-          <select id="pe-div" class="form-control">${config.divisions.map((d) => `<option ${p.division === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
+          <select id="pe-div" class="form-control">
+            ${config.divisions.map((d) => `<option ${p.division === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}
+            ${p.division && !config.divisions.includes(p.division) ? `<option selected>${esc(p.division)}</option>` : ''}
+          </select>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
@@ -1030,8 +1217,15 @@ function openProductEditorModal(existingProd, defaultSpec = null) {
         <div class="form-group"><label class="form-label">Net Rate (${esc(config.brand.currency || '₹')})</label><input type="number" step="0.01" id="pe-netrate" class="form-control" value="${p.netRate ?? ''}" /></div>
       </div>
       <div class="form-group">
-        <label class="form-label">Speciality</label>
-        <select id="pe-spec" class="form-control">${config.specialities.map((s) => `<option ${(p.specialities || [])[0] === s.name ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
+        <label class="form-label">
+          <span>Specialities (tap to select multiple)</span>
+          <span id="pe-spec-count" style="font-size:11px;color:var(--brand-primary);font-weight:700;">${initialSpecSet.size} selected</span>
+        </label>
+        <div class="chip-list" id="pe-specs-list" style="max-height:156px;overflow-y:auto;padding:8px;border:1px solid var(--border-strong);border-radius:11px;background:var(--bg-input);">
+          ${specOptionNames.map((sName) => `
+            <button type="button" class="chip pe-spec-chip ${initialSpecSet.has(sName) ? 'selected' : ''}" data-spec="${esc(sName)}" style="padding:5px 10px;font-size:12px;">${esc(sName)}</button>
+          `).join('')}
+        </div>
       </div>
       <div class="form-group">
         <label class="form-label">Indications</label>
@@ -1055,8 +1249,34 @@ function openProductEditorModal(existingProd, defaultSpec = null) {
     `,
     footer: `<button type="button" id="pe-save" class="btn btn-primary btn-full">${isEdit ? 'Save Product Changes' : 'Create Product'}</button>`,
     onMount: () => {
+      const savedScrollTop = catalogListScrollTop;
+      const savedWinY = catalogWindowScrollY;
+      const keepBackgroundScroll = () => {
+        catalogListScrollTop = savedScrollTop;
+        catalogWindowScrollY = savedWinY;
+        restoreCatalogScrollPosition();
+      };
+      requestAnimationFrame(keepBackgroundScroll);
+      document.getElementById('modal-close-btn')?.addEventListener('click', () => {
+        requestAnimationFrame(keepBackgroundScroll);
+      });
+      document.getElementById('modal-backdrop')?.addEventListener('click', (e) => {
+        if (e.target.id === 'modal-backdrop') {
+          requestAnimationFrame(keepBackgroundScroll);
+        }
+      });
+
       document.getElementById('pe-img')?.addEventListener('change', async (e) => {
         uploadedImg = await readFileAsDataUrl(e.target.files?.[0]);
+      });
+
+      const specCountEl = document.getElementById('pe-spec-count');
+      document.querySelectorAll('#pe-specs-list .pe-spec-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          chip.classList.toggle('selected');
+          const count = document.querySelectorAll('#pe-specs-list .pe-spec-chip.selected').length;
+          if (specCountEl) specCountEl.textContent = `${count} selected`;
+        });
       });
 
       const mrpInput = document.getElementById('pe-mrp');
@@ -1079,6 +1299,13 @@ function openProductEditorModal(existingProd, defaultSpec = null) {
           showToast('Brand Name and Composition are required', 'error');
           return;
         }
+        const selectedSpecs = Array.from(
+          document.querySelectorAll('#pe-specs-list .pe-spec-chip.selected')
+        ).map((el) => el.dataset.spec).filter(Boolean);
+        if (selectedSpecs.length === 0) {
+          showToast('Select at least one speciality', 'error');
+          return;
+        }
         const mrpVal = Number(document.getElementById('pe-mrp').value || 100);
         const gstVal = Number(document.getElementById('pe-gst').value || 5);
         const ptrVal = Number(document.getElementById('pe-ptr').value || Math.round(((mrpVal * 0.8) / (1 + gstVal / 100)) * 100) / 100);
@@ -1091,7 +1318,7 @@ function openProductEditorModal(existingProd, defaultSpec = null) {
           packing: document.getElementById('pe-pack').value.trim() || '10*10',
           form: document.getElementById('pe-form').value,
           division: document.getElementById('pe-div').value,
-          specialities: [document.getElementById('pe-spec').value],
+          specialities: selectedSpecs,
           mrp: mrpVal,
           ptr: ptrVal,
           gst: gstVal,
@@ -1108,11 +1335,18 @@ function openProductEditorModal(existingProd, defaultSpec = null) {
         if (isEdit) {
           const idx = curProducts.findIndex((item) => item.id === p.id);
           if (idx >= 0) curProducts[idx] = prodObj;
+          catalogListScrollTop = savedScrollTop;
+          catalogWindowScrollY = savedWinY;
         } else {
           curProducts.unshift(prodObj);
+          catalogListScrollTop = 0;
         }
         store.setState({ products: curProducts });
         closeModal();
+        if (isEdit) {
+          restoreCatalogScrollPosition();
+          requestAnimationFrame(keepBackgroundScroll);
+        }
         showToast(isEdit ? 'Product updated!' : 'New product added!', 'success');
       });
     }
@@ -1386,7 +1620,7 @@ function renderExportPanel(panel) {
     if (!files.length) return;
     const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-    showToast(`Compressing ${files.length} image(s)...`, 'info');
+    showToast(`Uploading ${files.length} image(s)...`, 'info');
     const curProducts = [...store.getState().products];
     let matched = 0;
     let unmatched = 0;
@@ -1396,7 +1630,7 @@ function renderExportPanel(panel) {
       const key = norm(baseName);
       const idx = curProducts.findIndex((p) => norm(p.brandName) === key);
       if (idx >= 0) {
-        const dataUrl = await readFileAsDataUrl(file, 300, 0.74);
+        const dataUrl = await readFileAsDataUrl(file);
         if (dataUrl) {
           curProducts[idx] = { ...curProducts[idx], imageUrl: dataUrl };
           matched += 1;

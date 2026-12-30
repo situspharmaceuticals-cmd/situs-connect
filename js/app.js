@@ -12,7 +12,7 @@ import { renderCustomizerScreen } from './screens/customizer.js';
 import { showToast } from './components/toast.js';
 import { startAutoSync, syncFromCloud } from './supabase-sync.js';
 
-const APP_VERSION = 'v124';
+const APP_VERSION = 'v125';
 
 function updateInteractiveBg(pattern) {
   let canvas = document.getElementById('interactive-bg-canvas');
@@ -315,10 +315,12 @@ function renderApp() {
 
   const { activeTab, activeSubScreen, userRole } = state;
 
-  // Customer Panel: focused, zero-confusion ordering (Products, Orders, About only)
+  // Customer Panel: focused, zero-confusion ordering (Speciality, Products, Cart, Orders)
   if (userRole === 'customer') {
     if (activeTab === 'orders') {
       renderOrdersScreen(mainEl, activeSubScreen);
+    } else if (activeTab === 'speciality') {
+      renderSpecialityScreen(mainEl);
     } else if (activeTab === 'about') {
       renderAboutScreen(mainEl);
     } else {

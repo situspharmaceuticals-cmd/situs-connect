@@ -77,7 +77,7 @@ export function renderVisualsScreen(container, subScreen = null) {
           </div>
 
           <div class="visual-aid-stage">
-            <div class="visual-aid-img-box">
+            <div class="visual-aid-img-box${p.imageUrl ? ' has-photo' : ''}">
               <img src="${getProductPackagingSrc(p, brand)}" alt="${esc(p.brandName)}" loading="lazy" />
               <span class="product-watermark">${esc(config.brand.watermarkText)}</span>
             </div>
@@ -195,7 +195,7 @@ function launchFullscreenPresenter(list, startIndex, config) {
             </div>
 
             <div class="visual-aid-stage" style="padding:28px;">
-              <div class="visual-aid-img-box" style="height:260px;">
+              <div class="visual-aid-img-box${p.imageUrl ? ' has-photo' : ''}" style="height:260px;">
                 <img src="${getProductPackagingSrc(p, brand)}" alt="${esc(p.brandName)}" />
                 <span class="product-watermark">${esc(config.brand.watermarkText)}</span>
               </div>

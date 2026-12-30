@@ -21,7 +21,7 @@ export const DEFAULT_SITE_CONFIG = {
   },
 
   auth: {
-    adminPhones: ['6360985923'],
+    adminPhones: ['6360985923', '7981874214', '9663788662'],
     stayLoggedInForever: true
   },
 
@@ -34,7 +34,7 @@ export const DEFAULT_SITE_CONFIG = {
     primaryColor: '#0D47A1',
     primaryLight: '#1565C0',
     primaryDark: '#082E6B',
-    pageBg: '#F4F6F9',
+    pageBg: '#F4F7FC',
     cardBg: '#FFFFFF',
     orangeAccent: '#FF5722',
     redBadge: '#E53935',
@@ -111,7 +111,7 @@ export const DEFAULT_SITE_CONFIG = {
   divisions: [
     'Situs Pharma',
     'Biophar',
-    'Eita Life'
+    'Evita Life'
   ],
 
   specialities: [
@@ -273,13 +273,13 @@ export const DEFAULT_SITE_CONFIG = {
     },
     {
       id: 'pl-derma-2026',
-      title: 'Eita Life Division Net Rate Card',
-      division: 'Eita Life',
+      title: 'Evita Life Division Net Rate Card',
+      division: 'Evita Life',
       updatedAt: '2026-11-20',
       pages: 2,
       sizeLabel: 'Auto-Generated PDF',
       isGeneratedMaster: true,
-      filterDivision: 'Eita Life'
+      filterDivision: 'Evita Life'
     },
     {
       id: 'pl-critical-2026',

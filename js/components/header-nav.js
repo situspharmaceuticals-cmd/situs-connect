@@ -89,7 +89,7 @@ export function renderHeaderAndNav() {
         </div>
       </div>
 
-      ${(state.userRole !== 'admin' || state.activeTab === 'home' || state.activeTab === 'products' || (state.activeTab === 'about' && ['customizer:catalog', 'customizer:products'].includes(state.activeSubTab))) ? `
+      ${(state.userRole !== 'admin' || state.activeTab === 'home' || state.activeTab === 'speciality' || state.activeTab === 'products' || (state.activeTab === 'about' && ['customizer:catalog', 'customizer:products'].includes(state.activeSubScreen))) ? `
       <div class="global-search-wrap">
         <span class="global-search-icon">${icon('search', 18)}</span>
         <input
@@ -113,12 +113,15 @@ export function renderHeaderAndNav() {
     </div>
   `;
 
-  // Bottom Navigation (Admin: Home, Products, Orders, Cart; Customer: Products, Cart, Orders)
+  // Bottom Navigation (Admin: Home, Speciality, Products, Orders, Cart; Customer: Speciality, Products, Cart, Orders)
   const allNavTabs = (config.navigation || []).filter(
-    (t) => t.visible !== false && t.id !== 'about' && t.id !== 'speciality' && t.id !== 'visuals'
+    (t) => t.visible !== false && t.id !== 'about' && t.id !== 'visuals'
   );
+  const specialityTab = { id: 'speciality', label: 'Speciality', icon: 'star' };
   const cartTab = { id: 'cart', label: cartCount > 0 ? `Cart (${cartCount})` : 'Cart', icon: 'cart', isCart: true };
-  let adminNavTabs = allNavTabs.filter((t) => t.id !== 'cart');
+  let adminNavTabs = allNavTabs.filter((t) => t.id !== 'cart' && t.id !== 'speciality');
+  const homeIdx = adminNavTabs.findIndex((t) => t.id === 'home');
+  adminNavTabs.splice(homeIdx >= 0 ? homeIdx + 1 : 0, 0, specialityTab);
   const ordersIdx = adminNavTabs.findIndex((t) => t.id === 'orders');
   if (ordersIdx >= 0) {
     adminNavTabs.splice(ordersIdx + 1, 0, cartTab);
@@ -127,6 +130,7 @@ export function renderHeaderAndNav() {
   }
   const navTabs = state.userRole === 'customer'
     ? [
+        specialityTab,
         { id: 'products', label: 'Products', icon: 'box' },
         cartTab,
         { id: 'orders', label: 'Orders', icon: 'document' }

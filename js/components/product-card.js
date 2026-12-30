@@ -64,7 +64,7 @@ export function renderProductCardHtml(product, { state, config }) {
     <article class="product-card" data-product-card="${esc(product.id)}">
       <div>
         ${cornerBadge ? `<div style="display:flex;justify-content:flex-start;margin-bottom:4px;">${cornerBadge}</div>` : ''}
-        <div class="product-img-wrap" data-open-detail="${esc(product.id)}">
+        <div class="product-img-wrap${product.imageUrl ? ' has-photo' : ''}" data-open-detail="${esc(product.id)}">
           <img src="${getProductPackagingSrc(product, brand)}" alt="${esc(product.brandName)}" loading="lazy" />
         </div>
 

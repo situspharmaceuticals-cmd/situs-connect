@@ -475,13 +475,20 @@ export async function renderCertificateCanvas({ doctorName, qualification, certT
 /* ================================================================
    3. PRICE LIST MASTER PDF (Multi-page A4)
 ================================================================ */
-export async function renderPriceListCanvases({ products, title, config }) {
+export async function renderPriceListCanvases({ products, title, config, mode = 'ptr' }) {
   const perPage = 18;
   const pages = [];
   const totalPages = Math.max(1, Math.ceil(products.length / perPage));
   const brand = config.brand.appName;
   const primary = config.theme.primaryColor || '#0D47A1';
   const cur = config.brand.currency || '₹';
+
+  const modeLabels = {
+    ptr: { col5: 'GST', col6: 'PTR', defaultTitle: 'Master PTR Price List' },
+    net_rate: { col5: 'GST', col6: 'NET RATE', defaultTitle: 'Net Rate Price List' },
+    scheme: { col5: 'PTR', col6: 'SCHEME', defaultTitle: 'Product Scheme List' }
+  };
+  const labels = modeLabels[mode] || modeLabels.ptr;
 
   for (let p = 0; p < totalPages; p++) {
     const slice = products.slice(p * perPage, (p + 1) * perPage);
@@ -500,7 +507,7 @@ export async function renderPriceListCanvases({ products, title, config }) {
     ctx.font = '800 36px Inter, Arial, sans-serif';
     ctx.fillText(brand.toUpperCase(), 50, 62);
     ctx.font = '600 20px Inter, Arial, sans-serif';
-    ctx.fillText(title || 'Master B2B Product Price List', 50, 100);
+    ctx.fillText(title || labels.defaultTitle, 50, 100);
     ctx.textAlign = 'right';
     ctx.font = '600 18px Inter, Arial, sans-serif';
     ctx.fillText(`Page ${p + 1} of ${totalPages}`, A4_W - 50, 82);
@@ -512,16 +519,20 @@ export async function renderPriceListCanvases({ products, title, config }) {
     ctx.fillStyle = '#E3F2FD';
     ctx.fillRect(46, startY, A4_W - 92, 52);
     ctx.fillStyle = primary;
-    ctx.font = '800 17px Inter, Arial, sans-serif';
-    ctx.fillText('BRAND NAME', 60, startY + 32);
-    ctx.fillText('COMPOSITION', 290, startY + 32);
-    ctx.fillText('PACKING / FORM', 750, startY + 32);
-    ctx.fillText('GST', 980, startY + 32);
-    ctx.fillText('PTR', 1055, startY + 32);
-    ctx.fillText('MRP', 1135, startY + 32);
+    ctx.font = '800 16px Inter, Arial, sans-serif';
+    ctx.fillText('SL', 58, startY + 32);
+    ctx.fillText('BRAND NAME', 110, startY + 32);
+    ctx.fillText('COMPOSITION', 340, startY + 32);
+    ctx.fillText('PACKING / FORM', 735, startY + 32);
+    ctx.textAlign = 'right';
+    ctx.fillText(labels.col5, 995, startY + 32);
+    ctx.fillText(labels.col6, 1095, startY + 32);
+    ctx.fillText('MRP', 1182, startY + 32);
+    ctx.textAlign = 'left';
 
     slice.forEach((item, i) => {
       const y = startY + 52 + i * rowH;
+      const slNo = p * perPage + i + 1;
       if (i % 2 === 1) {
         ctx.fillStyle = '#F8FAFC';
         ctx.fillRect(46, y, A4_W - 92, rowH);
@@ -532,33 +543,62 @@ export async function renderPriceListCanvases({ products, title, config }) {
       ctx.lineTo(A4_W - 46, y + rowH);
       ctx.stroke();
 
+      ctx.fillStyle = '#64748B';
+      ctx.font = '700 15px Inter, Arial, sans-serif';
+      ctx.fillText(String(slNo), 58, y + 42);
+
       ctx.fillStyle = '#0F172A';
-      ctx.font = '700 17px Inter, Arial, sans-serif';
-      ctx.fillText((item.brandName || '').slice(0, 22), 60, y + 34);
+      ctx.font = '700 16px Inter, Arial, sans-serif';
+      ctx.fillText((item.brandName || '').slice(0, 20), 110, y + 34);
       ctx.fillStyle = '#64748B';
       ctx.font = '500 13px Inter, Arial, sans-serif';
-      ctx.fillText(item.division || brand, 60, y + 56);
+      ctx.fillText((item.division || brand).slice(0, 22), 110, y + 56);
 
       ctx.fillStyle = '#334155';
       ctx.font = '500 15px Inter, Arial, sans-serif';
-      wrapText(ctx, item.composition, 290, y + 30, 440, 20, 2);
+      wrapText(ctx, item.composition, 340, y + 30, 380, 20, 2);
 
       ctx.fillStyle = '#334155';
       ctx.font = '600 15px Inter, Arial, sans-serif';
-      ctx.fillText(item.packing, 750, y + 32);
+      ctx.fillText((item.packing || '').slice(0, 18), 735, y + 32);
       ctx.fillStyle = '#64748B';
       ctx.font = '500 14px Inter, Arial, sans-serif';
-      ctx.fillText(item.form, 750, y + 54);
+      ctx.fillText((item.form || '').slice(0, 20), 735, y + 54);
 
-      ctx.fillStyle = primary;
-      ctx.font = '700 16px Inter, Arial, sans-serif';
-      ctx.fillText(`${item.gst}%`, 980, y + 42);
+      const ptrVal = Number(item.ptr ?? Math.round((item.mrp || 0) * 0.7));
+      const netVal = Number(item.netRate ?? 0);
 
-      ctx.fillStyle = '#15803D';
-      ctx.fillText(`${cur}${item.ptr || Math.round(item.mrp * 0.7)}`, 1055, y + 42);
+      ctx.textAlign = 'right';
+      if (mode === 'scheme') {
+        ctx.fillStyle = primary;
+        ctx.font = '700 16px Inter, Arial, sans-serif';
+        ctx.fillText(`${cur}${ptrVal}`, 995, y + 42);
+
+        ctx.fillStyle = '#15803D';
+        ctx.font = '800 16px Inter, Arial, sans-serif';
+        ctx.fillText(String(item.scheme || '10+10'), 1095, y + 42);
+      } else if (mode === 'net_rate') {
+        ctx.fillStyle = primary;
+        ctx.font = '700 16px Inter, Arial, sans-serif';
+        ctx.fillText(`${item.gst ?? 5}%`, 995, y + 42);
+
+        ctx.fillStyle = '#15803D';
+        ctx.font = '800 16px Inter, Arial, sans-serif';
+        ctx.fillText(`${cur}${netVal}`, 1095, y + 42);
+      } else {
+        ctx.fillStyle = primary;
+        ctx.font = '700 16px Inter, Arial, sans-serif';
+        ctx.fillText(`${item.gst ?? 5}%`, 995, y + 42);
+
+        ctx.fillStyle = '#15803D';
+        ctx.font = '700 16px Inter, Arial, sans-serif';
+        ctx.fillText(`${cur}${ptrVal}`, 1095, y + 42);
+      }
 
       ctx.fillStyle = '#0F172A';
-      ctx.fillText(`${cur}${item.mrp}`, 1135, y + 42);
+      ctx.font = '700 16px Inter, Arial, sans-serif';
+      ctx.fillText(`${cur}${item.mrp}`, 1182, y + 42);
+      ctx.textAlign = 'left';
     });
 
     ctx.fillStyle = '#64748B';

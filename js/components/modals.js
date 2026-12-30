@@ -1,7 +1,7 @@
 import { store } from '../state.js';
 import { icon } from '../icons.js';
 import { getProductPackagingSrc } from '../packaging-art.js';
-import { canvasesToPdfBlob, triggerBlobDownload } from '../pdf-generator.js';
+import { canvasesToPdfBlob, triggerBlobDownload, renderPriceListCanvases } from '../pdf-generator.js';
 import { showToast } from './toast.js';
 
 function esc(str = '') {
@@ -154,112 +154,454 @@ export function openQuantityModal(productId) {
 }
 
 /* ================================================================
-   2. PRODUCT DETAIL MODAL
+   2. FULL-PAGE PRODUCT VIEW & HD IMAGE VIEWER
 ================================================================ */
+export function openFullImageViewer({ src, title = '', subtitle = '', caption = '' }) {
+  const fsRoot = document.getElementById('fullscreen-root');
+  if (!fsRoot || !src) return;
+
+  document.getElementById('hd-image-viewer')?.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'hd-image-viewer';
+  overlay.className = 'hd-image-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', `${title || 'Product'} HD Image`);
+
+  overlay.innerHTML = `
+    <div class="hd-image-topbar">
+      <div style="min-width:0;flex:1;">
+        <div style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(title)}</div>
+        ${subtitle ? `<div style="font-size:11.5px;color:#94A3B8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(subtitle)}</div>` : ''}
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <button type="button" id="hd-zoom-out" class="hd-zoom-btn" aria-label="Zoom out">−</button>
+        <span id="hd-zoom-label" style="font-size:12px;font-weight:700;min-width:42px;text-align:center;color:#E2E8F0;">100%</span>
+        <button type="button" id="hd-zoom-in" class="hd-zoom-btn" aria-label="Zoom in">+</button>
+        <button type="button" id="hd-viewer-close" class="hd-zoom-btn" aria-label="Close HD Image" style="margin-left:4px;background:rgba(255,255,255,0.2);">
+          ${icon('close', 16)}
+        </button>
+      </div>
+    </div>
+    <div class="hd-image-stage" id="hd-image-stage">
+      <img id="hd-viewer-img" src="${src}" alt="${esc(title)}" />
+    </div>
+    <div class="hd-image-caption">
+      ${caption ? `<div style="font-size:12.5px;font-weight:600;color:#E2E8F0;">${esc(caption)}</div>` : ''}
+      <div style="font-size:11px;color:#94A3B8;margin-top:2px;">Double-tap or use + / − to zoom • Drag to pan when zoomed</div>
+    </div>
+  `;
+
+  fsRoot.appendChild(overlay);
+
+  const imgEl = document.getElementById('hd-viewer-img');
+  const stageEl = document.getElementById('hd-image-stage');
+  const zoomLabel = document.getElementById('hd-zoom-label');
+  const zoomSteps = [1, 1.5, 2, 3];
+  let scale = 1;
+  let tx = 0;
+  let ty = 0;
+  let dragging = false;
+  let moved = false;
+  let startX = 0;
+  let startY = 0;
+  let startTx = 0;
+  let startTy = 0;
+
+  const applyTransform = (animate = true) => {
+    if (!imgEl) return;
+    if (scale <= 1) {
+      tx = 0;
+      ty = 0;
+    }
+    imgEl.style.transition = animate ? 'transform 0.16s ease-out' : 'none';
+    imgEl.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+    imgEl.style.cursor = scale > 1 ? (dragging ? 'grabbing' : 'grab') : 'zoom-in';
+    if (zoomLabel) zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+  };
+
+  const setScale = (next) => {
+    scale = Math.max(1, Math.min(3, next));
+    applyTransform(true);
+  };
+
+  const closeViewer = () => {
+    window.removeEventListener('keydown', onKeyDown, true);
+    overlay.remove();
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      closeViewer();
+    } else if (e.key === '+' || e.key === '=') {
+      const idx = zoomSteps.findIndex((s) => s > scale);
+      setScale(idx >= 0 ? zoomSteps[idx] : 3);
+    } else if (e.key === '-') {
+      const rev = [...zoomSteps].reverse().find((s) => s < scale);
+      setScale(rev || 1);
+    }
+  };
+  window.addEventListener('keydown', onKeyDown, true);
+
+  document.getElementById('hd-viewer-close')?.addEventListener('click', closeViewer);
+  document.getElementById('hd-zoom-in')?.addEventListener('click', () => {
+    const idx = zoomSteps.findIndex((s) => s > scale);
+    setScale(idx >= 0 ? zoomSteps[idx] : 3);
+  });
+  document.getElementById('hd-zoom-out')?.addEventListener('click', () => {
+    const rev = [...zoomSteps].reverse().find((s) => s < scale);
+    setScale(rev || 1);
+  });
+
+  imgEl?.addEventListener('dblclick', (e) => {
+    e.stopPropagation();
+    setScale(scale > 1 ? 1 : 2);
+  });
+
+  let lastTap = 0;
+  stageEl?.addEventListener('pointerdown', (e) => {
+    if (scale <= 1) return;
+    dragging = true;
+    moved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    startTx = tx;
+    startTy = ty;
+    stageEl.setPointerCapture?.(e.pointerId);
+    applyTransform(false);
+  });
+
+  stageEl?.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+    tx = startTx + dx;
+    ty = startTy + dy;
+    applyTransform(false);
+  });
+
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    applyTransform(false);
+  };
+  stageEl?.addEventListener('pointerup', endDrag);
+  stageEl?.addEventListener('pointercancel', endDrag);
+
+  stageEl?.addEventListener('click', (e) => {
+    if (moved) {
+      moved = false;
+      return;
+    }
+    const now = Date.now();
+    if (e.target === imgEl && now - lastTap < 300) {
+      setScale(scale > 1 ? 1 : 2);
+      lastTap = 0;
+      return;
+    }
+    lastTap = now;
+    if (e.target === stageEl && scale === 1) {
+      closeViewer();
+    }
+  });
+
+  stageEl?.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      setScale(scale + (e.deltaY < 0 ? 0.25 : -0.25));
+    },
+    { passive: false }
+  );
+}
+
 export function openProductDetailModal(productId) {
   const state = store.getState();
   const config = store.getConfig();
-  const prod = state.products.find((p) => p.id === productId);
+  const filteredList = store.getFilteredProducts();
+  const navList = filteredList.some((p) => p.id === productId) ? filteredList : state.products;
+  const currentIdx = navList.findIndex((p) => p.id === productId);
+  const prod = currentIdx >= 0 ? navList[currentIdx] : state.products.find((p) => p.id === productId);
   if (!prod) return;
 
+  const fsRoot = document.getElementById('fullscreen-root');
+  if (!fsRoot) return;
+
   const isSaved = state.savedProductIds.includes(prod.id);
+  const cartCount = store.getCartItemCount();
   const cur = config.brand.currency || '₹';
   const isCustomer = state.userRole === 'customer';
   const custType = state.customerType || 'presentation';
-  const ptrPrice = prod.ptr || Math.round(prod.mrp * 0.7);
-  const netPrice = prod.netRate || Math.round(ptrPrice * 0.85);
-  const schemes = ['10+2', '10+10', '10+12', '10+1', '5+1'];
-  const schemeSeed = String(prod.id || prod.brandName || 'sp').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-  const schemeLabel = prod.scheme || schemes[schemeSeed % schemes.length];
+  const ptrPrice = Number(prod.ptr || Math.round(((Number(prod.mrp || 0) * 0.8) / 1.05) * 100) / 100);
+  const netPrice = Number(prod.netRate || Math.round(ptrPrice * 0.55 * 100) / 100);
+  const schemeLabel = prod.scheme || '10+10';
+  const imgSrc = getProductPackagingSrc(prod, config.brand.appName);
 
-  openModal({
-    title: prod.brandName,
-    content: `
-      <div style="position:relative;background:linear-gradient(180deg,#F8FAFC 0%,#E3F2FD 100%);border-radius:16px;padding:16px 12px;text-align:center;margin-bottom:14px;">
-        <img src="${getProductPackagingSrc(prod, config.brand.appName)}" alt="${esc(prod.brandName)}" style="width:100%;max-width:340px;height:215px;margin:0 auto;object-fit:contain;" />
-        <div style="position:absolute;top:10px;left:10px;display:flex;gap:6px;">
-          ${prod.isNew ? '<span class="badge badge-new">NEW</span>' : ''}
-          ${prod.isUpcoming ? '<span class="badge badge-upcoming">UPCOMING</span>' : ''}
+  const statusPillHtml = prod.outOfStock
+    ? `<span class="pd-status-pill oos">OUT OF STOCK</span>`
+    : prod.isNew
+    ? `<span class="pd-status-pill">NEW ARRIVAL</span>`
+    : prod.isUpcoming
+    ? `<span class="pd-status-pill upcoming">UPCOMING</span>`
+    : `<span class="pd-status-pill">${esc(prod.division || config.brand.appName)}</span>`;
+
+  const packagingGridHtml = isCustomer
+    ? `
+      <div class="pd-info-box" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">Packing</div>
+          <div style="font-size:14.5px;font-weight:700;color:var(--text-primary);margin-top:2px;">${esc(prod.packing)}</div>
         </div>
-      </div>
-
-      <div style="margin-bottom:12px;">
-        <div style="font-size:12px;font-weight:700;color:var(--brand-primary);text-transform:uppercase;">${esc(prod.division)} • ${esc(prod.form)}</div>
-        <h3 style="margin:4px 0;font-size:19px;font-weight:800;">${esc(prod.brandName)}</h3>
-        <p style="margin:0;font-size:13.5px;color:var(--text-secondary);font-weight:500;">${esc(prod.composition)}</p>
-      </div>
-
-      ${isCustomer ? `
-      <div style="display:grid;grid-template-columns:${custType === 'scheme' ? 'repeat(3,1fr)' : 'repeat(2,1fr)'};gap:8px;margin-bottom:14px;">
-        <div style="background:#F8FAFC;padding:10px;border-radius:10px;border:1px solid var(--border-subtle);">
-          <div style="font-size:10.5px;color:var(--text-muted);">${custType === 'net_rate' ? 'Net Rate' : 'PTR (Box)'}</div>
-          <div style="font-size:15px;font-weight:800;color:var(--accent-green);">${cur}${custType === 'net_rate' ? netPrice : ptrPrice}</div>
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">Form</div>
+          <div style="font-size:14.5px;font-weight:700;color:var(--text-primary);margin-top:2px;">${esc(prod.form)}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">MRP</div>
+          <div style="font-size:15.5px;font-weight:800;color:var(--text-primary);margin-top:2px;">${cur}${prod.mrp}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">${custType === 'net_rate' ? 'Net Rate' : 'PTR'}</div>
+          <div style="font-size:15.5px;font-weight:800;color:var(--brand-primary);margin-top:2px;">${cur}${custType === 'net_rate' ? netPrice : ptrPrice}</div>
         </div>
         ${custType === 'scheme' ? `
-        <div style="background:#F8FAFC;padding:10px;border-radius:10px;border:1px solid var(--border-subtle);">
-          <div style="font-size:10.5px;color:var(--text-muted);">Scheme Offer</div>
-          <div style="font-size:14px;font-weight:800;color:var(--brand-primary);">${esc(schemeLabel)}</div>
-        </div>
+          <div>
+            <div style="font-size:11px;color:var(--text-muted);font-weight:600;">Scheme</div>
+            <div style="font-size:14.5px;font-weight:800;color:var(--accent-green);margin-top:2px;">${esc(schemeLabel)}</div>
+          </div>
         ` : ''}
-        <div style="background:#F8FAFC;padding:10px;border-radius:10px;border:1px solid var(--border-subtle);">
-          <div style="font-size:10.5px;color:var(--text-muted);">Packing</div>
-          <div style="font-size:12.5px;font-weight:700;">${esc(prod.packing)}</div>
+        ${prod.division ? `
+          <div>
+            <div style="font-size:11px;color:var(--text-muted);font-weight:600;">Division</div>
+            <div style="font-size:14.5px;font-weight:700;color:var(--text-primary);margin-top:2px;">${esc(prod.division)}</div>
+          </div>
+        ` : ''}
+      </div>
+    `
+    : `
+      <div class="pd-info-box" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">Packing</div>
+          <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin-top:2px;">${esc(prod.packing)}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">Form</div>
+          <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin-top:2px;">${esc(prod.form)}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">Division</div>
+          <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin-top:2px;">${esc(prod.division || '-')}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">MRP</div>
+          <div style="font-size:15.5px;font-weight:800;color:var(--text-primary);margin-top:2px;">${cur}${prod.mrp}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">PTR</div>
+          <div style="font-size:15.5px;font-weight:800;color:var(--accent-green);margin-top:2px;">${cur}${ptrPrice}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">Net Rate</div>
+          <div style="font-size:15.5px;font-weight:800;color:var(--brand-primary);margin-top:2px;">${cur}${netPrice}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">Scheme</div>
+          <div style="font-size:14px;font-weight:800;color:var(--brand-primary);margin-top:2px;">${esc(schemeLabel)}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">GST</div>
+          <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin-top:2px;">${prod.gst ?? 5}%</div>
         </div>
       </div>
-      ` : `
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">
-        <div style="background:#F8FAFC;padding:10px;border-radius:10px;border:1px solid var(--border-subtle);">
-          <div style="font-size:10.5px;color:var(--text-muted);">MRP</div>
-          <div style="font-size:15px;font-weight:800;">${cur}${prod.mrp}</div>
-        </div>
-        <div style="background:#F8FAFC;padding:10px;border-radius:10px;border:1px solid var(--border-subtle);">
-          <div style="font-size:10.5px;color:var(--text-muted);">PTR (Box)</div>
-          <div style="font-size:15px;font-weight:800;color:var(--accent-green);">${cur}${ptrPrice}</div>
-        </div>
-        <div style="background:#F8FAFC;padding:10px;border-radius:10px;border:1px solid var(--border-subtle);">
-          <div style="font-size:10.5px;color:var(--text-muted);">Packing</div>
-          <div style="font-size:12.5px;font-weight:700;">${esc(prod.packing)}</div>
-        </div>
-      </div>
-      `}
+    `;
 
-      <div style="margin-bottom:12px;">
-        <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:4px;">Clinical Indications</div>
-        <div style="font-size:13px;color:var(--text-primary);background:#F8FAFC;padding:10px 12px;border-radius:10px;">${esc(prod.indications || 'Broad clinical therapeutic usage.')}</div>
-      </div>
+  const footerPriceLabel = isCustomer
+    ? (custType === 'net_rate' ? 'Net Rate' : 'PTR')
+    : 'PTR';
+  const footerPriceVal = isCustomer
+    ? (custType === 'net_rate' ? `${cur}${netPrice}` : `${cur}${ptrPrice}`)
+    : `${cur}${ptrPrice}`;
 
-      ${(prod.highlights || []).length > 0 ? `
-        <div style="margin-bottom:12px;">
-          <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:6px;">Key Highlights</div>
-          <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;">
-            ${prod.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}
-          </ul>
+  fsRoot.innerHTML = `
+    <div id="product-fullpage-view" class="product-fullpage-overlay" role="dialog" aria-modal="true" aria-label="${esc(prod.brandName)}">
+      <div class="pd-fullpage-scroll">
+        <div class="pd-hero-stage">
+          <div class="pd-floating-topbar">
+            <button type="button" id="pd-back-btn" class="pd-circle-btn" aria-label="Back to Products">
+              ${icon('back', 19)}
+            </button>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" id="detail-save-btn" class="pd-circle-btn ${isSaved ? 'saved' : ''}" aria-label="Save favorite">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              </button>
+              <button type="button" id="pd-cart-btn" class="pd-circle-btn" aria-label="Open Cart">
+                ${icon('cart', 18)}
+                ${cartCount > 0 ? `<span class="pd-circle-badge" id="pd-cart-badge">${cartCount}</span>` : ''}
+              </button>
+              <button type="button" id="pd-share-btn" class="pd-circle-btn" aria-label="Share product">
+                ${icon('share', 18)}
+              </button>
+            </div>
+          </div>
+
+          ${navList.length > 1 ? `
+            <button type="button" id="pd-prev-btn" class="pd-nav-arrow prev" aria-label="Previous product">
+              ${icon('back', 17)}
+            </button>
+            <button type="button" id="pd-next-btn" class="pd-nav-arrow next" aria-label="Next product">
+              ${icon('chevronRight', 17)}
+            </button>
+          ` : ''}
+
+          <div class="pd-hero-img-wrap" id="pd-open-hd-img" role="button" tabindex="0" aria-label="Open full HD image">
+            <img src="${imgSrc}" alt="${esc(prod.brandName)}" />
+          </div>
+
+          <div class="pd-hero-dots"><span class="pd-hero-dot-active"></span></div>
         </div>
-      ` : ''}
 
-      ${prod.division ? `<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
-        <strong>Division:</strong> ${esc(prod.division)}
-      </div>` : ''}
-      <div class="chip-list">
-        ${(prod.specialities || []).map((s) => `<span class="chip" style="padding:4px 10px;font-size:11px;">${esc(s)}</span>`).join('')}
+        <div class="pd-details-body">
+          <div style="margin-bottom:10px;">${statusPillHtml}</div>
+          <h1 style="margin:0 0 20px;font-size:24px;font-weight:800;line-height:1.22;color:var(--text-primary);letter-spacing:-0.01em;">${esc(prod.brandName)}</h1>
+
+          <div class="pd-section-label">COMPOSITION</div>
+          <div class="pd-info-box" style="font-size:14.5px;font-style:italic;color:var(--text-secondary);line-height:1.55;">
+            ${esc(prod.composition)}
+          </div>
+
+          <div class="pd-section-label">PACKAGING DETAILS</div>
+          ${packagingGridHtml}
+
+          ${prod.indications ? `
+            <div class="pd-section-label">CLINICAL INDICATIONS</div>
+            <div class="pd-info-box" style="font-size:13.5px;color:var(--text-primary);line-height:1.5;">
+              ${esc(prod.indications)}
+            </div>
+          ` : ''}
+
+          ${(prod.highlights || []).length > 0 ? `
+            <div class="pd-section-label">KEY HIGHLIGHTS</div>
+            <div class="pd-info-box">
+              <ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--text-secondary);display:flex;flex-direction:column;gap:5px;">
+                ${prod.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+
+          ${(prod.specialities || []).length > 0 ? `
+            <div class="pd-section-label">SPECIALITY</div>
+            <div class="chip-list">
+              ${prod.specialities.map((s) => `<span class="chip" style="padding:5px 11px;font-size:11.5px;">${esc(s)}</span>`).join('')}
+            </div>
+          ` : ''}
+        </div>
       </div>
-    `,
-    footer: prod.outOfStock ? `
-      <button type="button" class="btn btn-secondary btn-full" disabled style="opacity:0.6;cursor:not-allowed;">Out of Stock</button>
-    ` : `
-      <button type="button" class="btn btn-primary btn-full" id="detail-add-btn">+ Add to Cart</button>
-    `,
-    onMount: () => {
-      document.getElementById('detail-save-btn')?.addEventListener('click', (e) => {
-        const nowSaved = store.toggleSavedProduct(prod.id);
-        e.currentTarget.classList.toggle('saved', nowSaved);
-        showToast(nowSaved ? 'Saved to bookmarks' : 'Removed from saved items', 'info');
-      });
-      document.getElementById('detail-add-btn')?.addEventListener('click', () => {
-        closeModal();
-        openQuantityModal(prod.id);
-      });
+
+      <footer class="pd-fullpage-footer">
+        <div class="pd-fullpage-footer-inner">
+          <div style="min-width:0;">
+            <div style="font-size:10.5px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">${esc(footerPriceLabel)}</div>
+            <div style="font-size:18px;font-weight:800;color:var(--brand-primary);line-height:1.15;">${esc(footerPriceVal)}</div>
+          </div>
+          ${prod.outOfStock
+            ? `<button type="button" class="btn btn-secondary" disabled style="flex:1;opacity:0.6;cursor:not-allowed;">Out of Stock</button>`
+            : `<button type="button" class="btn btn-primary" id="detail-add-btn" style="flex:1;">+ Add to Cart</button>`}
+        </div>
+      </footer>
+    </div>
+  `;
+
+  const unsubCart = store.subscribe((nextState) => {
+    const cartBtn = document.getElementById('pd-cart-btn');
+    if (!cartBtn) return;
+    const count = nextState.cart?.length || 0;
+    let badge = document.getElementById('pd-cart-badge');
+    if (count > 0) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.id = 'pd-cart-badge';
+        badge.className = 'pd-circle-badge';
+        cartBtn.appendChild(badge);
+      }
+      badge.textContent = String(count);
+    } else if (badge) {
+      badge.remove();
     }
+  });
+
+  const closeFullPage = () => {
+    unsubCart();
+    window.removeEventListener('keydown', onPageKeyDown);
+    fsRoot.innerHTML = '';
+  };
+
+  const navigateProduct = (step) => {
+    if (navList.length <= 1 || currentIdx < 0) return;
+    const nextIdx = (currentIdx + step + navList.length) % navList.length;
+    unsubCart();
+    window.removeEventListener('keydown', onPageKeyDown);
+    openProductDetailModal(navList[nextIdx].id);
+  };
+
+  const onPageKeyDown = (e) => {
+    if (document.getElementById('hd-image-viewer')) return;
+    if (document.getElementById('modal-root')?.classList.contains('open')) return;
+    if (e.key === 'Escape') closeFullPage();
+    else if (e.key === 'ArrowLeft') navigateProduct(-1);
+    else if (e.key === 'ArrowRight') navigateProduct(1);
+  };
+  window.addEventListener('keydown', onPageKeyDown);
+
+  document.getElementById('pd-back-btn')?.addEventListener('click', closeFullPage);
+  document.getElementById('pd-prev-btn')?.addEventListener('click', () => navigateProduct(-1));
+  document.getElementById('pd-next-btn')?.addEventListener('click', () => navigateProduct(1));
+
+  document.getElementById('pd-cart-btn')?.addEventListener('click', openCartModal);
+
+  document.getElementById('pd-share-btn')?.addEventListener('click', async () => {
+    const shareText = `${prod.brandName} — ${prod.composition} (${prod.packing}, ${prod.form})`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: prod.brandName, text: shareText });
+        return;
+      } catch {}
+    }
+    await navigator.clipboard?.writeText(shareText).catch(() => {});
+    showToast('Product details copied to share!', 'success');
+  });
+
+  const openHd = () => {
+    openFullImageViewer({
+      src: imgSrc,
+      title: prod.brandName,
+      subtitle: `${prod.packing || ''} • ${prod.form || ''}${prod.division ? ` • ${prod.division}` : ''}`,
+      caption: prod.composition
+    });
+  };
+
+  const heroWrap = document.getElementById('pd-open-hd-img');
+  heroWrap?.addEventListener('click', openHd);
+  heroWrap?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openHd();
+    }
+  });
+
+  document.getElementById('detail-save-btn')?.addEventListener('click', (e) => {
+    const nowSaved = store.toggleSavedProduct(prod.id);
+    const btn = e.currentTarget;
+    btn.classList.toggle('saved', nowSaved);
+    const svg = btn.querySelector('svg');
+    if (svg) svg.setAttribute('fill', nowSaved ? 'currentColor' : 'none');
+    showToast(nowSaved ? 'Saved to favorites' : 'Removed from saved items', 'info');
+  });
+
+  document.getElementById('detail-add-btn')?.addEventListener('click', () => {
+    openQuantityModal(prod.id);
   });
 }
 
@@ -436,6 +778,7 @@ export function openCartModal() {
         `,
         onMount: () => {
           document.getElementById('empty-cart-browse')?.addEventListener('click', () => {
+            document.getElementById('product-fullpage-view')?.remove();
             closeModal();
             store.navigate('products');
           });
@@ -572,6 +915,7 @@ export function openCartModal() {
           const deliveryDate = selectedSched === 'Custom' && dateInput?.value ? dateInput.value : selectedSched;
           const curState = store.getState();
           const order = store.submitOrder(note, deliveryDate);
+          document.getElementById('product-fullpage-view')?.remove();
           closeModal();
           if (order) {
             const partyName = curState.user?.designation && curState.user.designation !== 'Registered Pharmacy Partner'
@@ -698,6 +1042,7 @@ export function openProfileDrawer() {
         ${isAdmin ? `
           <button type="button" id="prof-customers-btn" style="${itemStyle}"><span>Customers</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
           <button type="button" id="prof-demo-btn" style="${itemStyle}"><span>Demo</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
+          <button type="button" id="prof-pdf-btn" style="${itemStyle}"><span>Download PDF</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
           <button type="button" id="prof-settings-btn" style="${itemStyle}"><span>Settings</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
         ` : `
           <button type="button" id="prof-saved-btn" style="${itemStyle}"><span>Favorites (${state.savedProductIds.length})</span><span style="color:var(--text-muted);font-size:15px;">›</span></button>
@@ -718,6 +1063,7 @@ export function openProfileDrawer() {
       document.getElementById('prof-saved-btn')?.addEventListener('click', openSavedItemsModal);
       document.getElementById('prof-theme-btn')?.addEventListener('click', openThemeModal);
       document.getElementById('prof-demo-btn')?.addEventListener('click', openDemoPreviewModal);
+      document.getElementById('prof-pdf-btn')?.addEventListener('click', openAdminPdfModal);
       document.getElementById('prof-settings-btn')?.addEventListener('click', openSettingsModal);
       document.getElementById('prof-contact-btn')?.addEventListener('click', openContactUsModal);
       document.getElementById('prof-customers-btn')?.addEventListener('click', () => {
@@ -1054,6 +1400,109 @@ function openDemoPreviewModal() {
             }
           });
           showToast(`Previewing ${label} (tap ← Admin to return)`, 'info', 3000);
+        });
+      });
+    }
+  });
+}
+
+function openAdminPdfModal() {
+  const state = store.getState();
+  if (state.userRole !== 'admin') return;
+  const config = store.getConfig();
+  const products = state.products || [];
+  const divSet = new Set(config.divisions || []);
+  products.forEach((p) => {
+    if (p.division) divSet.add(p.division);
+  });
+  const divisions = Array.from(divSet);
+
+  const rowStyle = 'width:100%;padding:13px 4px;text-align:left;background:transparent;border:none;border-bottom:1px solid var(--border-subtle);border-radius:0;font-size:13.5px;font-weight:500;color:var(--text-primary);display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;';
+
+  openModal({
+    title: 'Download PDF',
+    drawerRight: true,
+    content: `
+      <div class="form-group" style="margin-bottom:12px;">
+        <label class="form-label" for="admin-pdf-division" style="font-size:12px;">Division</label>
+        <select id="admin-pdf-division" class="form-control" style="font-size:13px;padding:8px 10px;">
+          <option value="all">All Divisions (${products.length})</option>
+          ${divisions.map((d) => {
+            const count = products.filter((p) => p.division === d).length;
+            return `<option value="${esc(d)}">${esc(d)} (${count})</option>`;
+          }).join('')}
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;">
+        <button type="button" class="admin-pdf-dl-btn" data-mode="ptr" style="${rowStyle}">
+          <div>
+            <div style="font-weight:600;">PTR List (PDF)</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Brand, GST, PTR & MRP</div>
+          </div>
+          <span style="color:var(--brand-primary);display:inline-flex;">${icon('download', 16)}</span>
+        </button>
+        <button type="button" class="admin-pdf-dl-btn" data-mode="net_rate" style="${rowStyle}">
+          <div>
+            <div style="font-weight:600;">Net Rate List (PDF)</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Brand, GST, Net Rate & MRP</div>
+          </div>
+          <span style="color:var(--brand-primary);display:inline-flex;">${icon('download', 16)}</span>
+        </button>
+        <button type="button" class="admin-pdf-dl-btn" data-mode="scheme" style="${rowStyle}border-bottom:none;">
+          <div>
+            <div style="font-weight:600;">Scheme List (PDF)</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Brand, PTR, Scheme & MRP</div>
+          </div>
+          <span style="color:var(--brand-primary);display:inline-flex;">${icon('download', 16)}</span>
+        </button>
+      </div>
+    `,
+    footer: `<button type="button" class="btn btn-outline btn-full" id="admin-pdf-back-btn">Back</button>`,
+    onMount: () => {
+      document.getElementById('admin-pdf-back-btn')?.addEventListener('click', openProfileDrawer);
+      document.querySelectorAll('.admin-pdf-dl-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const mode = btn.dataset.mode;
+          const divVal = document.getElementById('admin-pdf-division')?.value || 'all';
+          const list = divVal === 'all'
+            ? products
+            : products.filter((p) => p.division === divVal);
+
+          if (list.length === 0) {
+            showToast('No products found for selected division', 'error');
+            return;
+          }
+
+          const titles = {
+            ptr: 'PTR Price List',
+            net_rate: 'Net Rate Price List',
+            scheme: 'Scheme List'
+          };
+          const slugDiv = divVal === 'all' ? 'all' : divVal.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          const slugMode = mode === 'net_rate' ? 'net-rate' : mode;
+          const filename = `situs-${slugMode}-list-${slugDiv}.pdf`;
+          const docTitle = divVal === 'all'
+            ? `${titles[mode] || 'Price List'} (${list.length} Products)`
+            : `${divVal} — ${titles[mode] || 'Price List'} (${list.length} Products)`;
+
+          btn.disabled = true;
+          showToast(`Generating ${titles[mode] || 'PDF'}...`, 'info', 2000);
+          try {
+            const canvases = await renderPriceListCanvases({
+              products: list,
+              title: docTitle,
+              config,
+              mode
+            });
+            const blob = canvasesToPdfBlob(canvases);
+            triggerBlobDownload(blob, filename);
+            showToast(`Downloaded ${filename}`, 'success');
+          } catch (err) {
+            console.error(err);
+            showToast('Could not generate PDF', 'error');
+          } finally {
+            btn.disabled = false;
+          }
         });
       });
     }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'situs-pharma-v124';
+const CACHE_NAME = 'situs-pharma-v125';
 const APP_SHELL = [
   './',
   './index.html',
@@ -19,6 +19,8 @@ const APP_SHELL = [
   './js/pdf-generator.js',
   './js/components/header-nav.js',
   './js/components/modals.js',
+  './js/components/product-card.js',
+  './js/components/toast.js',
   './js/screens/home.js',
   './js/screens/services.js',
   './js/screens/speciality.js',
