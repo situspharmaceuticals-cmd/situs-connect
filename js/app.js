@@ -10,10 +10,17 @@ import { renderVisualsScreen } from './screens/visuals.js';
 import { renderAboutScreen } from './screens/about.js';
 import { renderCustomizerScreen } from './screens/customizer.js';
 import { showToast } from './components/toast.js';
-import { pushRouteHistory, setRoutePopHandler } from './components/modals.js';
+import {
+  pushRouteHistory,
+  stepBackAndReplaceRouteHistory,
+  stepBackSilent,
+  replaceSeededRouteHistory,
+  setCurrentRouteStack,
+  setRoutePopHandler
+} from './components/modals.js';
 import { startAutoSync, syncFromCloud } from './supabase-sync.js';
 
-const APP_VERSION = 'v127';
+const APP_VERSION = 'v128';
 
 function updateInteractiveBg(pattern) {
   let canvas = document.getElementById('interactive-bg-canvas');
@@ -355,19 +362,59 @@ function renderApp() {
   }
 }
 
+function getMainTabForRole(role) {
+  return role === 'customer' ? 'speciality' : 'home';
+}
+
+function cloneStack(stack) {
+  return stack.map((item) => ({ tab: item.tab, subScreen: item.subScreen ?? null }));
+}
+
+function buildSeededStack(mainTab, tab, subScreen) {
+  const sub = subScreen ?? null;
+  const root = [{ tab: mainTab, subScreen: null }];
+  if (tab !== mainTab || sub !== null) {
+    return [...root, { tab, subScreen: sub }];
+  }
+  return root;
+}
+
+function stackToHistoryEntries(stack) {
+  return stack.map((item, idx) => ({
+    situsRoute: true,
+    tab: item.tab,
+    subScreen: item.subScreen ?? null,
+    stack: cloneStack(stack.slice(0, idx + 1))
+  }));
+}
+
 let lastHistLoggedIn = store.getState().isLoggedIn;
+let lastHistRole = store.getState().userRole;
 let lastHistTab = store.getState().activeTab;
-let lastHistSub = store.getState().activeSubScreen;
+let lastHistSub = store.getState().activeSubScreen ?? null;
 let restoringRoute = false;
 
-if (!history.state?.situsRoute) {
-  history.replaceState({ situsRoute: true, tab: lastHistTab, subScreen: lastHistSub }, '');
+let routeStack = buildSeededStack(getMainTabForRole(lastHistRole), lastHistTab, lastHistSub);
+setCurrentRouteStack(routeStack);
+
+if (!history.state?.situsRoute || (routeStack.length > 1 && !Array.isArray(history.state?.stack))) {
+  replaceSeededRouteHistory(0, stackToHistoryEntries(routeStack));
+} else if (Array.isArray(history.state?.stack) && history.state.stack.length > 0) {
+  routeStack = cloneStack(history.state.stack);
+  setCurrentRouteStack(routeStack);
 }
 
 setRoutePopHandler((routeState) => {
   restoringRoute = true;
-  lastHistTab = routeState.tab || 'home';
+  const role = store.getState().userRole;
+  const mainTab = getMainTabForRole(role);
+  lastHistRole = role;
+  lastHistTab = routeState.tab || mainTab;
   lastHistSub = routeState.subScreen ?? null;
+  routeStack = Array.isArray(routeState.stack) && routeState.stack.length > 0
+    ? cloneStack(routeState.stack)
+    : buildSeededStack(mainTab, lastHistTab, lastHistSub);
+  setCurrentRouteStack(routeStack);
   try {
     store.setState({
       activeTab: lastHistTab,
@@ -380,20 +427,59 @@ setRoutePopHandler((routeState) => {
 
 store.subscribe((nextState) => {
   if (!restoringRoute && nextState.isLoggedIn) {
-    if (!lastHistLoggedIn) {
+    const mainTab = getMainTabForRole(nextState.userRole);
+    const nextTab = nextState.activeTab || mainTab;
+    const nextSub = nextState.activeSubScreen ?? null;
+    const roleChanged = nextState.userRole !== lastHistRole;
+
+    if (!lastHistLoggedIn || roleChanged) {
+      const stepsToRoot = roleChanged ? Math.max(0, routeStack.length - 1) : 0;
       lastHistLoggedIn = true;
-      lastHistTab = nextState.activeTab;
-      lastHistSub = nextState.activeSubScreen;
-      history.replaceState({ situsRoute: true, tab: lastHistTab, subScreen: lastHistSub }, '');
-    } else if (nextState.activeTab !== lastHistTab || nextState.activeSubScreen !== lastHistSub) {
-      lastHistTab = nextState.activeTab;
-      lastHistSub = nextState.activeSubScreen;
-      pushRouteHistory(lastHistTab, lastHistSub);
+      lastHistRole = nextState.userRole;
+      lastHistTab = nextTab;
+      lastHistSub = nextSub;
+      routeStack = buildSeededStack(mainTab, nextTab, nextSub);
+      setCurrentRouteStack(routeStack);
+      replaceSeededRouteHistory(stepsToRoot, stackToHistoryEntries(routeStack));
+    } else if (nextTab !== lastHistTab || nextSub !== lastHistSub) {
+      const prevTop = routeStack[routeStack.length - 1] || { tab: mainTab, subScreen: null };
+      const parentEntry = routeStack.length >= 2 ? routeStack[routeStack.length - 2] : null;
+      lastHistTab = nextTab;
+      lastHistSub = nextSub;
+
+      if (nextTab === mainTab && nextSub === null && routeStack.length > 1) {
+        const stepsBack = routeStack.length - 1;
+        routeStack = [{ tab: mainTab, subScreen: null }];
+        setCurrentRouteStack(routeStack);
+        stepBackSilent(stepsBack);
+      } else if (parentEntry && parentEntry.tab === nextTab && parentEntry.subScreen === nextSub) {
+        routeStack = routeStack.slice(0, -1);
+        setCurrentRouteStack(routeStack);
+        stepBackSilent(1);
+      } else {
+        const isDrillDown =
+          (prevTop.tab === mainTab && prevTop.subScreen === null) ||
+          (prevTop.tab === 'speciality' && nextTab === 'products') ||
+          (prevTop.tab === nextTab && nextSub !== null) ||
+          nextSub !== null;
+
+        if (isDrillDown) {
+          routeStack = [...routeStack, { tab: nextTab, subScreen: nextSub }];
+          setCurrentRouteStack(routeStack);
+          pushRouteHistory(nextTab, nextSub, cloneStack(routeStack));
+        } else {
+          const stepsToReplace = Math.max(1, routeStack.length - 1);
+          routeStack = [{ tab: mainTab, subScreen: null }, { tab: nextTab, subScreen: nextSub }];
+          setCurrentRouteStack(routeStack);
+          stepBackAndReplaceRouteHistory(stepsToReplace, nextTab, nextSub, cloneStack(routeStack));
+        }
+      }
     }
   } else {
     lastHistLoggedIn = nextState.isLoggedIn;
+    lastHistRole = nextState.userRole;
     lastHistTab = nextState.activeTab;
-    lastHistSub = nextState.activeSubScreen;
+    lastHistSub = nextState.activeSubScreen ?? null;
   }
   renderApp();
 });

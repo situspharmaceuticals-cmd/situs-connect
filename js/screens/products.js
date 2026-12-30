@@ -1,7 +1,7 @@
 import { store } from '../state.js';
 import { icon } from '../icons.js';
 import { renderProductCardHtml, bindProductCardEvents } from '../components/product-card.js';
-import { openFilterModal } from '../components/modals.js';
+import { openFilterModal, getProductsBackInfo } from '../components/modals.js';
 
 function esc(str = '') {
   return String(str)
@@ -49,6 +49,9 @@ export function renderProductsScreen(container) {
 
   const isCustomer = state.userRole === 'customer';
   const adminPriceMode = state.adminPriceMode || 'ptr';
+  const backInfo = getProductsBackInfo(state.userRole);
+  const singleSpec = filters.specialities.length === 1 ? filters.specialities[0] : '';
+  const barTitle = singleSpec || 'Products';
   const banners = config.heroBanners || [];
   const customerBannerHtml = isCustomer && config.showCustomerBanners === true && banners.length > 0 ? `
     <div class="hero-slider-wrap" style="margin-bottom:16px;">
@@ -70,17 +73,19 @@ export function renderProductsScreen(container) {
 
   container.innerHTML = `
     ${customerBannerHtml}
-    ${!isCustomer ? `
-      <div class="products-toolbar" style="justify-content:flex-end;margin-bottom:8px;">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <select id="prod-rate-select" class="form-control" style="padding:7px 10px;font-size:12.5px;width:auto;">
-            <option value="ptr" ${adminPriceMode === 'ptr' ? 'selected' : ''}>PTR</option>
-            <option value="ptr_scheme" ${adminPriceMode === 'ptr_scheme' ? 'selected' : ''}>Scheme</option>
-            <option value="net_rate" ${adminPriceMode === 'net_rate' ? 'selected' : ''}>Net Rate</option>
-          </select>
-        </div>
-      </div>
-    ` : ''}
+    <div class="subscreen-bar" style="margin-bottom:10px;">
+      <button type="button" class="subscreen-back-btn" id="prod-back-btn">
+        ${icon('back', 16)} ${esc(backInfo.label)}
+      </button>
+      <h2 class="subscreen-title" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(barTitle)}</h2>
+      ${!isCustomer ? `
+        <select id="prod-rate-select" class="form-control" style="padding:7px 10px;font-size:12.5px;width:auto;flex-shrink:0;">
+          <option value="ptr" ${adminPriceMode === 'ptr' ? 'selected' : ''}>PTR</option>
+          <option value="ptr_scheme" ${adminPriceMode === 'ptr_scheme' ? 'selected' : ''}>Scheme</option>
+          <option value="net_rate" ${adminPriceMode === 'net_rate' ? 'selected' : ''}>Net Rate</option>
+        </select>
+      ` : ''}
+    </div>
 
     <!-- Quick Tag Tabs -->
     <div class="order-status-tabs no-scrollbar" style="margin-bottom:10px;">
@@ -116,6 +121,10 @@ export function renderProductsScreen(container) {
   `;
 
   bindProductCardEvents(container);
+
+  document.getElementById('prod-back-btn')?.addEventListener('click', () => {
+    store.navigate(backInfo.targetTab, null);
+  });
 
   document.getElementById('prod-open-filter-btn')?.addEventListener('click', openFilterModal);
   document.getElementById('prod-rate-select')?.addEventListener('change', (e) => {

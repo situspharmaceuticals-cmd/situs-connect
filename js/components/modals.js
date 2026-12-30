@@ -73,13 +73,66 @@ function scheduleHistorySync() {
   queueMicrotask(flushHistorySync);
 }
 
-export function pushRouteHistory(tab, subScreen) {
-  const routeState = { situsRoute: true, tab, subScreen: subScreen ?? null };
+let routeStackSnapshot = [];
+
+export function setCurrentRouteStack(stack) {
+  routeStackSnapshot = Array.isArray(stack) ? stack : [];
+}
+
+export function getProductsBackInfo(userRole = 'admin') {
+  const mainTab = userRole === 'customer' ? 'speciality' : 'home';
+  const prev = routeStackSnapshot.length >= 2 ? routeStackSnapshot[routeStackSnapshot.length - 2] : null;
+  if (prev && prev.tab === 'speciality' && !prev.subScreen) {
+    return { targetTab: 'speciality', label: 'Speciality' };
+  }
+  return {
+    targetTab: mainTab,
+    label: mainTab === 'speciality' ? 'Speciality' : 'Home'
+  };
+}
+
+export function pushRouteHistory(tab, subScreen, stack = null) {
+  const routeState = { situsRoute: true, tab, subScreen: subScreen ?? null, stack };
   if (pendingPopSlots === 0 && !syncScheduled) {
     history.pushState(routeState, '');
     return;
   }
   pendingAddedStates.push(routeState);
+  scheduleHistorySync();
+}
+
+export function stepBackAndReplaceRouteHistory(stepsBack, tab, subScreen, stack = null) {
+  const routeState = { situsRoute: true, tab, subScreen: subScreen ?? null, stack };
+  const popsNeeded = Math.max(1, stepsBack);
+  if (popsNeeded === 1 && pendingPopSlots === 0 && !syncScheduled) {
+    history.replaceState(routeState, '');
+    return;
+  }
+  pendingPopSlots += popsNeeded;
+  pendingAddedStates.push(routeState);
+  scheduleHistorySync();
+}
+
+export function stepBackSilent(stepsBack) {
+  if (stepsBack <= 0) return;
+  pendingPopSlots += stepsBack;
+  scheduleHistorySync();
+}
+
+export function replaceSeededRouteHistory(stepsToRoot, entries) {
+  const list = Array.isArray(entries) ? entries : [];
+  if (list.length === 0) return;
+  if (stepsToRoot === 0 && pendingPopSlots === 0 && !syncScheduled) {
+    history.replaceState(list[0], '');
+    for (let i = 1; i < list.length; i += 1) {
+      history.pushState(list[i], '');
+    }
+    return;
+  }
+  pendingPopSlots += stepsToRoot + 1;
+  for (const item of list) {
+    pendingAddedStates.push(item);
+  }
   scheduleHistorySync();
 }
 
