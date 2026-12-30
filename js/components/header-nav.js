@@ -1,4 +1,4 @@
-import { store } from '../state.js';
+import { store, getDisplayUserName } from '../state.js';
 import { icon, brandLogoSvg } from '../icons.js';
 import { getProductPackagingSrc } from '../packaging-art.js';
 import { showToast } from './toast.js';
@@ -45,7 +45,8 @@ export function renderHeaderAndNav() {
 
   const cartCount = store.getCartItemCount();
   const unreadNotifs = state.notifications.filter((n) => n.unread).length;
-  const initials = (state.user.name || 'SP')
+  const displayName = getDisplayUserName(state, config);
+  const initials = (displayName || 'SP')
     .split(/\s+/)
     .map((w) => w[0])
     .join('')
@@ -65,7 +66,7 @@ export function renderHeaderAndNav() {
     : brandLogoSvg(config.brand.appName, config.brand.shortCode);
 
   const avatarHtml = state.user.avatarUrl
-    ? `<img src="${escapeHtml(state.user.avatarUrl)}" alt="${escapeHtml(state.user.name)}" style="width:100%;height:100%;object-fit:cover;" />`
+    ? `<img src="${escapeHtml(state.user.avatarUrl)}" alt="${escapeHtml(displayName)}" style="width:100%;height:100%;object-fit:cover;" />`
     : escapeHtml(initials);
 
   headerEl.innerHTML = `
@@ -76,7 +77,7 @@ export function renderHeaderAndNav() {
           <div class="header-greeting-text">
             <span class="header-welcome">${escapeHtml(config.header.greetingText)}</span>
             <div class="header-username-row">
-              <span class="header-username">${escapeHtml(state.user.name)}</span>
+              <span class="header-username">${escapeHtml(displayName)}</span>
             </div>
           </div>
         </div>

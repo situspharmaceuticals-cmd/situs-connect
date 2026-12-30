@@ -22,6 +22,16 @@ export function normalizePhone(raw = '') {
   return digits.length > 10 ? digits.slice(-10) : digits;
 }
 
+export function getDisplayUserName(state, config) {
+  const rawName = state?.user?.name || DEFAULT_USER.name;
+  if (state?.userRole === 'admin' && !state?.user?.viaPin) {
+    const phoneKey = normalizePhone(state?.user?.phone);
+    const mappedName = String(config?.auth?.adminNames?.[phoneKey] || '').trim();
+    if (mappedName) return mappedName;
+  }
+  return rawName;
+}
+
 export function calcPtrFromMrp(mrp, gst = 5) {
   const m = Number(mrp || 0);
   const g = Number(gst ?? 5);
@@ -522,7 +532,7 @@ class AppStore {
         currentCustomerId: null,
         activeTab: 'home',
         activeSubScreen: null,
-        user: { ...DEFAULT_USER }
+        user: { ...DEFAULT_USER, viaPin: true }
       });
       return { ok: true, role: 'admin' };
     }
@@ -535,6 +545,7 @@ class AppStore {
     const adminPhones = (config.auth?.adminPhones || ['6360985923']).map(normalizePhone);
 
     if (adminPhones.includes(num)) {
+      const mappedName = String(config.auth?.adminNames?.[num] || '').trim() || DEFAULT_USER.name;
       this.setState({
         isLoggedIn: true,
         userRole: 'admin',
@@ -542,7 +553,7 @@ class AppStore {
         currentCustomerId: null,
         activeTab: 'home',
         activeSubScreen: null,
-        user: { ...DEFAULT_USER, phone: rawPhone.trim() || DEFAULT_USER.phone }
+        user: { ...DEFAULT_USER, name: mappedName, phone: rawPhone.trim() || DEFAULT_USER.phone, viaPin: false }
       });
       return { ok: true, role: 'admin' };
     }

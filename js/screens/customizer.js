@@ -1,4 +1,4 @@
-import { store } from '../state.js';
+import { store, normalizePhone } from '../state.js';
 import { icon } from '../icons.js';
 import { triggerBlobDownload } from '../pdf-generator.js';
 import { openModal, closeModal } from '../components/modals.js';
@@ -171,9 +171,40 @@ function openCustomerEditorModal(existing = null) {
   });
 }
 
+function openAdminEditorModal(idx, currentPhone, currentName, onSave) {
+  openModal({
+    title: 'Edit Admin Access',
+    content: `
+      <div class="form-group">
+        <label class="form-label" for="ae-name">Admin Name</label>
+        <input type="text" id="ae-name" class="form-control" value="${esc(currentName)}" placeholder="e.g. Ammar" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="ae-phone">Mobile Number *</label>
+        <input type="tel" inputmode="numeric" id="ae-phone" class="form-control" value="${esc(currentPhone)}" placeholder="10-digit mobile" maxlength="14" />
+      </div>
+    `,
+    footer: `<button type="button" id="ae-save-btn" class="btn btn-primary btn-full">Save Admin</button>`,
+    onMount: () => {
+      document.getElementById('ae-save-btn')?.addEventListener('click', () => {
+        const name = document.getElementById('ae-name')?.value.trim() || '';
+        const digits = normalizePhone(document.getElementById('ae-phone')?.value || '');
+        if (digits.length < 10) {
+          showToast('Enter a valid 10-digit mobile number', 'error');
+          return;
+        }
+        onSave({ idx, name, phone: digits });
+        closeModal();
+      });
+    }
+  });
+}
+
 function renderCustomersPanel(panel, state, config) {
   const customers = state.customers || [];
   const adminPhones = config.auth?.adminPhones || ['6360985923'];
+  const adminNames = config.auth?.adminNames || {};
+  const activeAdminPhone = state.userRole === 'admin' && !state.user?.viaPin ? normalizePhone(state.user?.phone) : '';
   const typeLabels = {
     presentation: 'Presentation',
     net_rate: 'Net Rate',
@@ -228,17 +259,32 @@ function renderCustomersPanel(panel, state, config) {
   } else {
     bodyHtml = `
       <div class="card service-panel" style="margin-bottom:14px;">
-        <div style="display:flex;gap:8px;margin-bottom:12px;">
-          <input type="tel" inputmode="numeric" id="admin-phone-add" class="form-control" placeholder="Enter 10-digit admin mobile" maxlength="14" style="font-size:13px;" />
-          <button type="button" id="admin-phone-add-btn" class="btn btn-primary btn-sm" style="white-space:nowrap;">+ Add</button>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <input type="text" id="admin-name-add" class="form-control" placeholder="Admin Name" style="flex:1 1 120px;min-width:0;font-size:13px;" />
+          <input type="tel" inputmode="numeric" id="admin-phone-add" class="form-control" placeholder="10-digit mobile" maxlength="14" style="flex:1 1 130px;min-width:0;font-size:13px;" />
+          <button type="button" id="admin-phone-add-btn" class="btn btn-primary btn-sm" style="white-space:nowrap;flex-shrink:0;">+ Add</button>
         </div>
-        <div style="display:flex;flex-direction:column;gap:6px;">
-          ${adminPhones.map((ph, idx) => `
-            <div style="padding:9px 12px;border:1px solid var(--border-subtle);border-radius:8px;display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-size:13px;font-weight:600;color:var(--text-primary);">+91 ${esc(ph)}</span>
-              <button type="button" class="btn btn-sm btn-danger admin-phone-del" data-idx="${idx}">${icon('trash', 13)}</button>
-            </div>
-          `).join('')}
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${adminPhones.map((ph, idx) => {
+            const norm = normalizePhone(ph);
+            const name = String(adminNames[norm] || '').trim();
+            const isActiveUser = activeAdminPhone && activeAdminPhone === norm;
+            return `
+              <div style="padding:10px 12px;border:1px solid var(--border-subtle);border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div style="min-width:0;">
+                  <div style="font-size:13.5px;font-weight:700;color:${name ? 'var(--text-primary)' : 'var(--text-muted)'};display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span>${esc(name || 'Unnamed Admin')}</span>
+                    ${isActiveUser ? `<span class="badge badge-new" style="font-size:10px;">Logged In</span>` : ''}
+                  </div>
+                  <div style="font-size:12px;color:var(--brand-primary);font-weight:600;margin-top:2px;">+91 ${esc(norm)}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                  <button type="button" class="btn btn-sm btn-secondary admin-phone-edit" data-idx="${idx}" style="font-size:12px;padding:4px 10px;">Edit</button>
+                  <button type="button" class="btn btn-sm btn-danger admin-phone-del" data-idx="${idx}">${icon('trash', 13)}</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
         </div>
       </div>
     `;
@@ -275,18 +321,57 @@ function renderCustomersPanel(panel, state, config) {
   });
 
   document.getElementById('admin-phone-add-btn')?.addEventListener('click', () => {
+    const adminName = document.getElementById('admin-name-add')?.value.trim() || '';
     const raw = document.getElementById('admin-phone-add')?.value || '';
-    const digits = raw.replace(/\D/g, '').slice(-10);
+    const digits = normalizePhone(raw);
     if (digits.length < 10) {
       showToast('Enter a valid 10-digit mobile number', 'error');
       return;
     }
-    if (adminPhones.includes(digits)) {
+    if (adminPhones.map(normalizePhone).includes(digits)) {
       showToast('Number already has Admin access', 'info');
       return;
     }
-    store.updateConfigOverrides({ auth: { adminPhones: [...adminPhones, digits] } });
-    showToast(`Added +91 ${digits} as Admin`, 'success');
+    const nextPhones = [...adminPhones, digits];
+    const nextNames = { ...adminNames };
+    if (adminName) nextNames[digits] = adminName;
+    store.updateConfigOverrides((current) => ({
+      ...current,
+      auth: { ...(current.auth || {}), adminPhones: nextPhones, adminNames: nextNames }
+    }));
+    showToast(`Added ${adminName ? `${adminName} (+91 ${digits})` : `+91 ${digits}`} as Admin`, 'success');
+  });
+
+  panel.querySelectorAll('.admin-phone-edit').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.idx);
+      const oldPhone = normalizePhone(adminPhones[idx] || '');
+      const oldName = String(adminNames[oldPhone] || '').trim();
+      openAdminEditorModal(idx, oldPhone, oldName, ({ name, phone }) => {
+        const duplicateIdx = adminPhones.findIndex((p, i) => i !== idx && normalizePhone(p) === phone);
+        if (duplicateIdx >= 0) {
+          showToast('Another Admin entry already uses this number', 'error');
+          return;
+        }
+        const nextPhones = adminPhones.map((p, i) => (i === idx ? phone : p));
+        const nextNames = { ...adminNames };
+        if (oldPhone && oldPhone !== phone) delete nextNames[oldPhone];
+        if (name) nextNames[phone] = name;
+        else delete nextNames[phone];
+
+        store.updateConfigOverrides((current) => ({
+          ...current,
+          auth: { ...(current.auth || {}), adminPhones: nextPhones, adminNames: nextNames }
+        }));
+        const curState = store.getState();
+        if (curState.userRole === 'admin' && !curState.user?.viaPin && normalizePhone(curState.user?.phone) === phone) {
+          store.setState({
+            user: { ...curState.user, name: name || 'Admin Profile' }
+          });
+        }
+        showToast('Admin details saved!', 'success');
+      });
+    });
   });
 
   panel.querySelectorAll('.admin-phone-del').forEach((btn) => {
@@ -295,8 +380,15 @@ function renderCustomersPanel(panel, state, config) {
         showToast('Keep at least one Admin mobile number', 'error');
         return;
       }
-      const next = adminPhones.filter((_, i) => i !== Number(btn.dataset.idx));
-      store.updateConfigOverrides({ auth: { adminPhones: next } });
+      const delIdx = Number(btn.dataset.idx);
+      const delPhone = normalizePhone(adminPhones[delIdx] || '');
+      const nextPhones = adminPhones.filter((_, i) => i !== delIdx);
+      const nextNames = { ...adminNames };
+      if (delPhone) delete nextNames[delPhone];
+      store.updateConfigOverrides((current) => ({
+        ...current,
+        auth: { ...(current.auth || {}), adminPhones: nextPhones, adminNames: nextNames }
+      }));
       showToast('Admin number removed', 'info');
     });
   });

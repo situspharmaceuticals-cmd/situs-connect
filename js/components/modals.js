@@ -1,4 +1,4 @@
-import { store } from '../state.js';
+import { store, getDisplayUserName } from '../state.js';
 import { icon } from '../icons.js';
 import { getProductPackagingSrc } from '../packaging-art.js';
 import { canvasesToPdfBlob, triggerBlobDownload, renderPriceListCanvases } from '../pdf-generator.js';
@@ -1353,7 +1353,9 @@ export function openProfileDrawer() {
   const config = store.getConfig();
   const isAdmin = state.userRole === 'admin';
   const favCount = getFavoriteProducts(state).length;
-  const initials = (state.user.name || 'SP').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  const displayName = getDisplayUserName(state, config);
+  const displayPhone = state.user?.viaPin ? 'PIN Login' : (state.user?.phone || '');
+  const initials = (displayName || 'SP').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
   const badgeText = isAdmin ? (config.brand.shortCode || 'AD') : initials;
 
@@ -1361,12 +1363,13 @@ export function openProfileDrawer() {
     title: isAdmin ? 'Admin' : 'Account',
     drawerRight: true,
     content: `
-      ${isAdmin ? '' : `
-        <div style="padding:4px 0 12px;margin-bottom:6px;border-bottom:1px solid var(--border-subtle);">
-          <div style="font-size:14px;font-weight:600;color:var(--text-primary);">${esc(state.user.name)}</div>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(state.user.phone)}</div>
+      <div style="padding:4px 0 12px;margin-bottom:6px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="min-width:0;">
+          <div style="font-size:14.5px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(displayName)}</div>
+          ${displayPhone ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(displayPhone)}</div>` : ''}
         </div>
-      `}
+        ${isAdmin ? `<span class="badge" style="background:#EFF6FF;color:#1D4ED8;font-size:10.5px;font-weight:700;flex-shrink:0;">Admin</span>` : ''}
+      </div>
 
       <div style="display:flex;flex-direction:column;">
         ${isAdmin ? `
