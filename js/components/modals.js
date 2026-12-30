@@ -1380,7 +1380,7 @@ export function openProfileDrawer() {
           ${sideMenuRow({ id: 'prof-settings-btn', iconName: 'sliders', iconBg: '#FFFBEB', iconColor: '#D97706', label: 'Settings' })}
         ` : `
           ${sideMenuRow({ id: 'prof-saved-btn', iconName: 'heart', iconBg: '#FFF1F2', iconColor: '#E11D48', label: `Favorites (${favCount})` })}
-          ${sideMenuRow({ id: 'prof-theme-btn', iconName: 'palette', iconBg: '#F5F3FF', iconColor: '#7C3AED', label: 'Theme' })}
+          ${sideMenuRow({ id: 'prof-pdf-btn', iconName: 'download', iconBg: '#ECFDF5', iconColor: '#059669', label: 'Download' })}
         `}
         ${sideMenuRow({ id: 'prof-contact-btn', iconName: 'phone', iconBg: '#F0F9FF', iconColor: '#0284C7', label: 'Contact Us', last: true })}
 
@@ -1395,7 +1395,6 @@ export function openProfileDrawer() {
         store.navigate('about');
       });
       document.getElementById('prof-saved-btn')?.addEventListener('click', openSavedItemsModal);
-      document.getElementById('prof-theme-btn')?.addEventListener('click', openThemeModal);
       document.getElementById('prof-demo-btn')?.addEventListener('click', openDemoPreviewModal);
       document.getElementById('prof-pdf-btn')?.addEventListener('click', openAdminPdfModal);
       document.getElementById('prof-settings-btn')?.addEventListener('click', openSettingsModal);
@@ -1741,7 +1740,8 @@ function openDemoPreviewModal() {
 
 function openAdminPdfModal() {
   const state = store.getState();
-  if (state.userRole !== 'admin') return;
+  const isAdmin = state.userRole === 'admin';
+  const custType = state.customerType || 'presentation';
   const config = store.getConfig();
   const products = state.products || [];
   const divSet = new Set(config.divisions || []);
@@ -1751,6 +1751,18 @@ function openAdminPdfModal() {
   const divisions = Array.from(divSet);
 
   const dlBadge = `<span style="color:var(--brand-primary);display:inline-flex;">${icon('download', 16)}</span>`;
+  const allPdfOptions = [
+    { mode: 'ptr', iconName: 'document', iconBg: '#EFF6FF', iconColor: '#1D4ED8', label: 'PTR List', sublabel: 'Brand, Packing, PTR & MRP' },
+    { mode: 'net_rate', iconName: 'box', iconBg: '#ECFDF5', iconColor: '#059669', label: 'Net Rate List', sublabel: 'Brand, Packing, Net Rate & MRP' },
+    { mode: 'scheme', iconName: 'tag', iconBg: '#FFFBEB', iconColor: '#D97706', label: 'Scheme List', sublabel: 'Brand, PTR, Scheme & MRP' }
+  ];
+  const visiblePdfOptions = isAdmin
+    ? allPdfOptions
+    : custType === 'net_rate'
+    ? [allPdfOptions[1]]
+    : custType === 'scheme'
+    ? [allPdfOptions[2]]
+    : [allPdfOptions[0]];
 
   openModal({
     title: 'Download',
@@ -1764,37 +1776,17 @@ function openAdminPdfModal() {
         </select>
       </div>
       <div style="display:flex;flex-direction:column;">
-        ${sideMenuRow({
+        ${visiblePdfOptions.map((opt, idx) => sideMenuRow({
           cls: 'admin-pdf-dl-btn',
-          attrs: 'data-mode="ptr"',
-          iconName: 'document',
-          iconBg: '#EFF6FF',
-          iconColor: '#1D4ED8',
-          label: 'PTR List',
-          sublabel: 'Brand, Packing, PTR & MRP',
-          rightHtml: dlBadge
-        })}
-        ${sideMenuRow({
-          cls: 'admin-pdf-dl-btn',
-          attrs: 'data-mode="net_rate"',
-          iconName: 'box',
-          iconBg: '#ECFDF5',
-          iconColor: '#059669',
-          label: 'Net Rate List',
-          sublabel: 'Brand, Packing, Net Rate & MRP',
-          rightHtml: dlBadge
-        })}
-        ${sideMenuRow({
-          cls: 'admin-pdf-dl-btn',
-          attrs: 'data-mode="scheme"',
-          iconName: 'tag',
-          iconBg: '#FFFBEB',
-          iconColor: '#D97706',
-          label: 'Scheme List',
-          sublabel: 'Brand, PTR, Scheme & MRP',
+          attrs: `data-mode="${opt.mode}"`,
+          iconName: opt.iconName,
+          iconBg: opt.iconBg,
+          iconColor: opt.iconColor,
+          label: opt.label,
+          sublabel: opt.sublabel,
           rightHtml: dlBadge,
-          last: true
-        })}
+          last: idx === visiblePdfOptions.length - 1
+        })).join('')}
       </div>
     `,
     footer: `<button type="button" class="btn btn-outline btn-full" id="admin-pdf-back-btn">Back</button>`,
@@ -1856,8 +1848,7 @@ function openSettingsModal() {
     content: `
       <div style="display:flex;flex-direction:column;">
         ${sideMenuRow({ id: 'set-catalog-btn', iconName: 'box', iconBg: '#EFF6FF', iconColor: '#1D4ED8', label: 'Manage Catalog' })}
-        ${sideMenuRow({ id: 'set-banners-btn', iconName: 'presentation', iconBg: '#ECFDF5', iconColor: '#059669', label: 'Banners' })}
-        ${sideMenuRow({ id: 'set-theme-btn', iconName: 'palette', iconBg: '#F5F3FF', iconColor: '#7C3AED', label: 'Theme', last: true })}
+        ${sideMenuRow({ id: 'set-banners-btn', iconName: 'presentation', iconBg: '#ECFDF5', iconColor: '#059669', label: 'Banners', last: true })}
       </div>
     `,
     onMount: () => {
@@ -1869,7 +1860,6 @@ function openSettingsModal() {
         closeModal();
         store.navigate('about', 'customizer:home');
       });
-      document.getElementById('set-theme-btn')?.addEventListener('click', openThemeModal);
     }
   });
 }

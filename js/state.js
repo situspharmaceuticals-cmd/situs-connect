@@ -184,12 +184,10 @@ class AppStore {
 
   getConfig() {
     const merged = deepMerge(deepClone(DEFAULT_SITE_CONFIG), this.state.configOverrides);
-    if (this.state.userRole === 'customer') {
-      try {
-        const saved = localStorage.getItem('situs_customer_theme');
-        if (saved) merged.theme = { ...merged.theme, ...JSON.parse(saved) };
-      } catch {}
-    }
+    merged.theme = deepClone(DEFAULT_SITE_CONFIG.theme);
+    try {
+      localStorage.removeItem('situs_customer_theme');
+    } catch {}
     return merged;
   }
 

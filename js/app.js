@@ -20,7 +20,7 @@ import {
 } from './components/modals.js';
 import { startAutoSync, syncFromCloud } from './supabase-sync.js';
 
-const APP_VERSION = 'v133';
+const APP_VERSION = 'v134';
 
 function updateInteractiveBg(pattern) {
   let canvas = document.getElementById('interactive-bg-canvas');
