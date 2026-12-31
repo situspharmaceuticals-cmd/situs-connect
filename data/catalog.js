@@ -275,7 +275,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-13.jpg"
     },
     {
         "id":  "sp-14",
@@ -485,7 +485,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-23.jpg"
     },
     {
         "id":  "sp-24",
@@ -548,7 +548,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-26.jpg"
     },
     {
         "id":  "sp-27",
@@ -653,7 +653,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-31.jpg"
     },
     {
         "id":  "sp-32",
@@ -1031,7 +1031,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-49.jpg"
     },
     {
         "id":  "sp-50",
@@ -1115,7 +1115,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-53.jpg"
     },
     {
         "id":  "sp-54",
@@ -1199,7 +1199,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-57.jpg"
     },
     {
         "id":  "sp-58",
@@ -2123,7 +2123,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-101.jpg"
     },
     {
         "id":  "sp-102",
@@ -3131,7 +3131,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-149.jpg"
     },
     {
         "id":  "sp-150",
