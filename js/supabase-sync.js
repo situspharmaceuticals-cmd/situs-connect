@@ -237,8 +237,16 @@ export async function syncFromCloud(store, { onNewOrders, onStatusChange } = {})
       const remoteKvMap = new Map(remoteKvRows.map((r) => [r.key, r.value]));
       for (const row of remoteKvRows) {
         if (SYNCED_KV_KEYS.includes(row.key) && row.value !== undefined) {
-          if (JSON.stringify(row.value) !== JSON.stringify(state[row.key])) {
-            patch[row.key] = row.value;
+          let nextVal = row.value;
+          if (row.key === 'products' && Array.isArray(row.value)) {
+            const currentById = new Map((state.products || []).map((p) => [p.id, p]));
+            nextVal = row.value.map((p) => ({
+              ...p,
+              imageUrl: p.imageUrl || currentById.get(p.id)?.imageUrl || ''
+            }));
+          }
+          if (JSON.stringify(nextVal) !== JSON.stringify(state[row.key])) {
+            patch[row.key] = nextVal;
           }
         }
       }

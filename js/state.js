@@ -81,6 +81,15 @@ function deepMerge(target, source) {
   return result;
 }
 
+const DEFAULT_IMAGE_BY_ID = new Map(DEFAULT_PRODUCTS.map((p) => [p.id, p.imageUrl || '']));
+
+export function withDefaultProductImages(p) {
+  return normalizeProductPricing({
+    ...p,
+    imageUrl: p.imageUrl || DEFAULT_IMAGE_BY_ID.get(p.id) || ''
+  });
+}
+
 function buildInitialState() {
   let saved = null;
   try {
@@ -161,12 +170,8 @@ function buildInitialState() {
     ? { ...baseState.user, ...(saved.user || {}), name: DEFAULT_USER.name, phone: DEFAULT_USER.phone }
     : { ...baseState.user, ...(saved.user || {}) };
 
-  const defaultImgById = new Map(DEFAULT_PRODUCTS.map((p) => [p.id, p.imageUrl || '']));
   const hydratedProducts = Array.isArray(saved.products)
-    ? saved.products.map((p) => normalizeProductPricing({
-        ...p,
-        imageUrl: p.imageUrl || defaultImgById.get(p.id) || ''
-      }))
+    ? saved.products.map(withDefaultProductImages)
     : baseState.products;
 
   return {
@@ -244,7 +249,7 @@ class AppStore {
     if (!patch || typeof patch !== 'object') return;
     const normalizedPatch = { ...patch };
     if (Array.isArray(normalizedPatch.products)) {
-      normalizedPatch.products = normalizedPatch.products.map(normalizeProductPricing);
+      normalizedPatch.products = normalizedPatch.products.map(withDefaultProductImages);
     }
     this.state = { ...this.state, ...normalizedPatch };
     this.notify();
