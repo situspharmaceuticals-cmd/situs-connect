@@ -1,4 +1,4 @@
-﻿/**
+/**
  * SITUS PHARMA â€” DEFAULT CATALOG & SAMPLE FIELD DATA
  * Covers all 31 specialities and diverse pharmaceutical forms.
  */
@@ -65,7 +65,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-3.jpg"
     },
     {
         "id":  "sp-4",
@@ -220,7 +220,7 @@ export const DEFAULT_PRODUCTS = [
         "composition":  "Mefenamic acid 50 + paracetamol 125",
         "packing":  "10*10",
         "form":  "Syrup",
-        "division":  "Eita Life",
+        "division":  "Evita Life",
         "specialities":  [
                              "Analgesic & Anti-Inflammatory"
                          ],
@@ -283,7 +283,7 @@ export const DEFAULT_PRODUCTS = [
         "composition":  "Ayurvedic Pain Relieving Oil (Gandhapura, Eucalyptus, Mentha)",
         "packing":  "10*10",
         "form":  "Oil",
-        "division":  "Eita Life",
+        "division":  "Evita Life",
         "specialities":  [
                              "Analgesic & Anti-Inflammatory"
                          ],
@@ -296,7 +296,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-14.jpg"
     },
     {
         "id":  "sp-15",
@@ -317,7 +317,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-15.jpg"
     },
     {
         "id":  "sp-16",
@@ -338,7 +338,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-16.jpg"
     },
     {
         "id":  "sp-17",
@@ -346,7 +346,7 @@ export const DEFAULT_PRODUCTS = [
         "composition":  "Azithromycin 250 mg",
         "packing":  "10*10",
         "form":  "Tablet",
-        "division":  "Eita Life",
+        "division":  "Evita Life",
         "specialities":  [
                              "Antibiotics & Anti-Infectives"
                          ],
@@ -359,7 +359,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-17.jpg"
     },
     {
         "id":  "sp-18",
@@ -422,7 +422,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-20.jpg"
     },
     {
         "id":  "sp-21",
@@ -569,7 +569,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-27.jpg"
     },
     {
         "id":  "sp-28",
@@ -590,7 +590,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-28.jpg"
     },
     {
         "id":  "sp-29",
@@ -632,7 +632,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-30.jpg"
     },
     {
         "id":  "sp-31",
@@ -674,7 +674,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-32.jpg"
     },
     {
         "id":  "sp-33",
@@ -758,7 +758,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-36.jpg"
     },
     {
         "id":  "sp-37",
@@ -821,7 +821,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-39.jpg"
     },
     {
         "id":  "sp-40",
@@ -829,7 +829,7 @@ export const DEFAULT_PRODUCTS = [
         "composition":  "Liquid Paraffin + Milk of Magnesia + Sodium Picosulfate Suspension",
         "packing":  "10*10",
         "form":  "Syrup",
-        "division":  "Eita Life",
+        "division":  "Evita Life",
         "specialities":  [
                              "Gastro"
                          ],
@@ -842,7 +842,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-40.jpg"
     },
     {
         "id":  "sp-41",
@@ -863,7 +863,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-41.jpg"
     },
     {
         "id":  "sp-42",
@@ -884,7 +884,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-42.jpg"
     },
     {
         "id":  "sp-43",
@@ -947,7 +947,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-45.jpg"
     },
     {
         "id":  "sp-46",
@@ -968,7 +968,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-46.jpg"
     },
     {
         "id":  "sp-47",
@@ -1094,7 +1094,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-52.jpg"
     },
     {
         "id":  "sp-53",
@@ -1157,7 +1157,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-55.jpg"
     },
     {
         "id":  "sp-56",
@@ -1220,7 +1220,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-58.jpg"
     },
     {
         "id":  "sp-59",
@@ -1283,7 +1283,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-61.jpg"
     },
     {
         "id":  "sp-62",
@@ -1325,7 +1325,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-63.jpg"
     },
     {
         "id":  "sp-64",
@@ -1346,7 +1346,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-64.jpg"
     },
     {
         "id":  "sp-65",
@@ -1367,7 +1367,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-65.jpg"
     },
     {
         "id":  "sp-66",
@@ -1430,7 +1430,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-68.jpg"
     },
     {
         "id":  "sp-69",
@@ -1451,7 +1451,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-69.jpg"
     },
     {
         "id":  "sp-70",
@@ -1472,7 +1472,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-70.jpg"
     },
     {
         "id":  "sp-71",
@@ -1493,7 +1493,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-71.jpg"
     },
     {
         "id":  "sp-72",
@@ -1514,7 +1514,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-72.jpg"
     },
     {
         "id":  "sp-73",
@@ -1556,7 +1556,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-74.jpg"
     },
     {
         "id":  "sp-75",
@@ -1577,7 +1577,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-75.jpg"
     },
     {
         "id":  "sp-76",
@@ -1598,7 +1598,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-76.jpg"
     },
     {
         "id":  "sp-77",
@@ -1703,7 +1703,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-81.jpg"
     },
     {
         "id":  "sp-82",
@@ -1724,7 +1724,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-82.jpg"
     },
     {
         "id":  "sp-83",
@@ -1745,7 +1745,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-83.jpg"
     },
     {
         "id":  "sp-84",
@@ -1787,7 +1787,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-85.jpg"
     },
     {
         "id":  "sp-86",
@@ -1829,7 +1829,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-87.jpg"
     },
     {
         "id":  "sp-88",
@@ -1871,7 +1871,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-89.jpg"
     },
     {
         "id":  "sp-90",
@@ -1997,7 +1997,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-52.jpg"
     },
     {
         "id":  "sp-96",
@@ -2039,7 +2039,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-97.jpg"
     },
     {
         "id":  "sp-98",
@@ -2060,7 +2060,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-98.jpg"
     },
     {
         "id":  "sp-99",
@@ -2102,7 +2102,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-100.jpg"
     },
     {
         "id":  "sp-101",
@@ -2165,7 +2165,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-103.jpg"
     },
     {
         "id":  "sp-104",
@@ -2207,7 +2207,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-105.jpg"
     },
     {
         "id":  "sp-106",
@@ -2215,7 +2215,7 @@ export const DEFAULT_PRODUCTS = [
         "composition":  "B-Complex with L-Lysine & Multimineral Multivitamin Syrup",
         "packing":  "10*10",
         "form":  "Syrup",
-        "division":  "Eita Life",
+        "division":  "Evita Life",
         "specialities":  [
                              "Nutraceutical"
                          ],
@@ -2228,7 +2228,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-106.jpg"
     },
     {
         "id":  "sp-107",
@@ -2291,7 +2291,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-109.jpg"
     },
     {
         "id":  "sp-110",
@@ -2501,7 +2501,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-119.jpg"
     },
     {
         "id":  "sp-120",
@@ -2522,7 +2522,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-120.jpg"
     },
     {
         "id":  "sp-121",
@@ -2543,7 +2543,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-121.jpg"
     },
     {
         "id":  "sp-122",
@@ -2564,7 +2564,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-122.jpg"
     },
     {
         "id":  "sp-123",
@@ -2585,7 +2585,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-123.jpg"
     },
     {
         "id":  "sp-124",
@@ -2606,7 +2606,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-124.jpg"
     },
     {
         "id":  "sp-125",
@@ -2669,7 +2669,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-127.jpg"
     },
     {
         "id":  "sp-128",
@@ -2690,7 +2690,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-128.jpg"
     },
     {
         "id":  "sp-129",
@@ -2711,7 +2711,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-129.jpg"
     },
     {
         "id":  "sp-130",
@@ -2837,7 +2837,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-135.jpg"
     },
     {
         "id":  "sp-136",
@@ -2858,7 +2858,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-136.jpg"
     },
     {
         "id":  "sp-137",
@@ -2879,7 +2879,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-137.jpg"
     },
     {
         "id":  "sp-138",
@@ -3005,7 +3005,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-143.jpg"
     },
     {
         "id":  "sp-144",
@@ -3026,7 +3026,7 @@ export const DEFAULT_PRODUCTS = [
         "isUpcoming":  false,
         "outOfStock":  false,
         "indications":  "",
-        "imageUrl":  ""
+        "imageUrl":  "./assets/products/sp-144.jpg"
     },
     {
         "id":  "sp-145",

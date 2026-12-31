@@ -161,10 +161,18 @@ function buildInitialState() {
     ? { ...baseState.user, ...(saved.user || {}), name: DEFAULT_USER.name, phone: DEFAULT_USER.phone }
     : { ...baseState.user, ...(saved.user || {}) };
 
+  const defaultImgById = new Map(DEFAULT_PRODUCTS.map((p) => [p.id, p.imageUrl || '']));
+  const hydratedProducts = Array.isArray(saved.products)
+    ? saved.products.map((p) => normalizeProductPricing({
+        ...p,
+        imageUrl: p.imageUrl || defaultImgById.get(p.id) || ''
+      }))
+    : baseState.products;
+
   return {
     ...baseState,
     ...saved,
-    products: Array.isArray(saved.products) ? saved.products.map(normalizeProductPricing) : baseState.products,
+    products: hydratedProducts,
     productFilters: { ...baseState.productFilters, ...(saved.productFilters || {}) },
     reminderDraft: { ...baseState.reminderDraft, ...(saved.reminderDraft || {}) },
     uploadedDocs: { ...baseState.uploadedDocs, ...(saved.uploadedDocs || {}) },
@@ -519,22 +527,7 @@ class AppStore {
 
   /* ---- Mobile-Only Forever Authentication ---- */
   loginWithMobile(rawPhone) {
-    const trimmed = String(rawPhone || '').trim();
     const config = this.getConfig();
-
-    if (trimmed === '9900') {
-      this.setState({
-        isLoggedIn: true,
-        userRole: 'admin',
-        customerType: null,
-        currentCustomerId: null,
-        activeTab: 'home',
-        activeSubScreen: null,
-        user: { ...DEFAULT_USER, viaPin: true }
-      });
-      return { ok: true, role: 'admin' };
-    }
-
     const num = normalizePhone(rawPhone);
     if (num.length < 10) {
       return { ok: false, error: 'Please enter a valid 10-digit mobile number.' };
